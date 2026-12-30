@@ -4,7 +4,7 @@ import { UPGRADES, SKINS, maxLevel, isLocked } from './upgrades.js';
 import { MEDALS, medalText } from './economy.js';
 import { missionText } from './missions.js';
 import { formatDistance, formatInt, kmh } from './config.js';
-import { upgradeIcon, skinIcon } from './art/icons.js';
+import { upgradeIcon, skinIcon } from './three/icons3d.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -19,6 +19,9 @@ const PLAIN = {
   magnet: 'Grab coins from farther',
   bank: 'More coins every flight',
 };
+
+// Pictures of the planned upgrades on the results card; the rest is a number.
+const MAX_CHIPS = 4;
 
 export function createPanels(handlers) {
   let countTimer = null;
@@ -99,9 +102,11 @@ export function createPanels(handlers) {
     const has = p.buys.length > 0;
     $('res-plan').classList.toggle('hidden', !has);
     $('plan-chips').innerHTML = has
-      ? p.lines.map((l) => `<span class="chip">${l.line} <b>Lv ${l.level + 1}</b></span>`).join('')
-        + `<span class="chip cost"><span class="coin-icon"></span>−${formatInt(p.spent)}</span>`
+      ? p.lines.slice(0, MAX_CHIPS).map((l) => `<span class="chip"><canvas width="96" height="96" data-icon="${l.id}" data-level="${l.level}"></canvas>${l.name}</span>`).join('')
+        + (p.lines.length > MAX_CHIPS ? `<span class="chip more">+${p.lines.length - MAX_CHIPS} more</span>` : '')
       : '';
+    $('plan-chips').querySelectorAll('canvas').forEach((c) => upgradeIcon(c, c.dataset.icon, Number(c.dataset.level)));
+    $('plan-cost').textContent = has ? formatInt(p.spent) : '';
     $('btn-again').innerHTML = `${has ? 'Upgrade &amp; Yeet!' : 'Yeet again'}<small class="key">SPACE</small>`;
     $('btn-again').classList.toggle('upgrade', has);
   }
@@ -149,7 +154,7 @@ export function createPanels(handlers) {
           <div class="t-hint">${hint}</div>
           <div class="pips">${pips}</div>${btn}</div>`;
       }).join('');
-      list.querySelectorAll('canvas').forEach((c) => upgradeIcon(c, c.dataset.icon, Number(c.dataset.level), tiers));
+      list.querySelectorAll('canvas').forEach((c) => upgradeIcon(c, c.dataset.icon, Number(c.dataset.level)));
     } else {
       const grid = $('skin-grid');
       grid.innerHTML = SKINS.map((s) => {

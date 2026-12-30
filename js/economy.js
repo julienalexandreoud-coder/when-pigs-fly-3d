@@ -98,12 +98,15 @@ export function bestAffordable(save) {
 // "Upgrade & Yeet": keep buying the cheapest upgrade the coins cover, so
 // every line levels up evenly (like the auto-buy in launch-to-the-Moon games).
 // Returns what it would buy, the coins spent and the resulting levels.
-export function autoBuyPlan(save) {
+// `lines` + `perLine` narrow it down: the first plan of a new player shows only
+// what will be visible in the next flight.
+export function autoBuyPlan(save, { lines: only = null, perLine = Infinity } = {}) {
   let coins = save.coins;
   let upgrades = { ...save.upgrades };
   const buys = [];
   for (let guard = 0; guard < 100; guard++) {
-    const next = shopOptions({ ...save, coins, upgrades }).find((o) => o.kind === 'upgrade' && o.cost <= coins);
+    const next = shopOptions({ ...save, coins, upgrades }).find((o) => o.kind === 'upgrade' && o.cost <= coins
+      && (!only || only.includes(o.id)) && buys.filter((b) => b.id === o.id).length < perLine);
     if (!next) break;
     coins -= next.cost;
     upgrades = { ...upgrades, [next.id]: (upgrades[next.id] || 0) + 1 };
@@ -116,6 +119,11 @@ export function autoBuyPlan(save) {
   });
   return { buys, lines, spent: save.coins - coins, coins, upgrades };
 }
+
+// After the very first flight: a bigger slingshot, new wings and a first rocket.
+// Three things a new player sees and feels at once, instead of a dozen numbers.
+export const FIRST_LINES = Object.freeze(['launcher', 'wings', 'rocket']);
+export const nextPlan = (save) => (save.flights <= 1 ? autoBuyPlan(save, { lines: FIRST_LINES, perLine: 1 }) : autoBuyPlan(save));
 
 export const affordableCount = (save) => shopOptions(save).filter((o) => o.kind === 'upgrade' && o.cost <= save.coins).length;
 

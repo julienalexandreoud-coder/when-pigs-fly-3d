@@ -14,7 +14,7 @@ export const UPGRADES = Object.freeze([
   {
     id: 'wings', name: 'Wings', blurb: 'Lift and glide',
     levels: [
-      { name: 'Cardboard Wings', qL: 0.010, K: 0.093 }, { name: 'Umbrella Wings', qL: 0.013, K: 0.070 },
+      { name: 'Baby Wings', qL: 0.010, K: 0.093 }, { name: 'Umbrella Wings', qL: 0.013, K: 0.070 },
       { name: 'Kite Wings', qL: 0.016, K: 0.056 }, { name: 'Hang Glider', qL: 0.019, K: 0.047 },
       { name: 'Biplane Wings', qL: 0.022, K: 0.040 }, { name: 'Carbon Wings', qL: 0.025, K: 0.035 },
       { name: 'Jet Wings', qL: 0.028, K: 0.031 },

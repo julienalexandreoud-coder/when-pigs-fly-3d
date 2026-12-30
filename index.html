@@ -6,14 +6,15 @@
   <title>When Pigs Fly</title>
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/logo.css" />
+  <link rel="stylesheet" href="css/screens.css" />
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
-  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+  <script defer src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
 </head>
 <body>
   <canvas id="game" aria-label="When Pigs Fly game"></canvas>
 
   <div class="vignette" aria-hidden="true"></div>
-  <div id="boot" class="boot"><div class="boot-pig"></div><p>loading the pig…</p></div>
+  <div id="boot" class="boot"><p>When Pigs Fly</p><div class="boot-bar"><i></i></div></div>
 
   <!-- In-flight HUD: stats top-left, coins top-center, buttons top-right,
        Moon bar on the right edge, POWER bottom-left. -->
@@ -66,7 +67,7 @@
         <div><small>Coins</small><b><span class="coin-icon"></span><span id="ready-coins">0</span></b></div>
       </div>
       <div class="moon-goal" id="moon-goal">
-        <span class="mg-label">🌕 GOAL: FLY PIP TO THE MOON</span>
+        <span class="mg-label">FLY TO THE MOON!</span>
         <div class="mg-track"><div class="mg-fill" id="mg-fill"></div><div class="mg-pig" id="mg-pig"></div><div class="mg-moon"></div></div>
         <span class="mg-text" id="mg-text">Best 0 m of 10 km</span>
       </div>
@@ -83,7 +84,7 @@
     </div>
     <div class="missions" id="missions"></div>
     <div class="meter-wrap">
-      <button id="btn-launch" class="btn launch-btn">🚀 LAUNCH!</button>
+      <button id="btn-launch" class="btn launch-btn">LAUNCH!</button>
       <div class="meter" id="meter">
         <div class="zone weak"></div><div class="zone good"></div><div class="zone perfect"></div>
         <div class="needle" id="needle"></div>
@@ -96,7 +97,7 @@
   <!-- Results -->
   <div id="results" class="overlay modal hidden">
     <div class="card">
-      <h2 id="res-title">not bad fr</h2>
+      <h2 id="res-title">Nice flight</h2>
       <p id="res-cause" class="cause"></p>
       <ul id="res-lines" class="lines"></ul>
       <div class="total"><span>Total</span><b><span class="coin-icon"></span><span id="res-total">0</span></b></div>
@@ -110,7 +111,7 @@
         <button id="btn-wind" class="btn ad"><span class="play"></span>Second wind: bounce back up</button>
       </div>
       <div id="res-plan" class="plan hidden">
-        <small>UPGRADE &amp; YEET BUYS:</small>
+        <small>YOUR NEXT UPGRADES <span class="coin-icon"></span><b id="plan-cost"></b></small>
         <div id="plan-chips" class="chips"></div>
       </div>
       <div class="row foot">

@@ -230,39 +230,6 @@ export function hash01(a, b = 0, c = 0) {
   return (h >>> 0) / 4294967296;
 }
 
-// ---------- cartoon outlines (inverted hull, constant screen width) ----------
-let outlineMat = null;
-export function outlineMaterial() {
-  if (outlineMat) return outlineMat;
-  outlineMat = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    uniforms: { width: { value: 0.0032 }, color: { value: new THREE.Color('#2a1a24') } },
-    vertexShader: `uniform float width;
-      void main() {
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        vec3 n = normalize(normalMatrix * normal);
-        mv.xyz += n * width * max(1.0, -mv.z);
-        gl_Position = projectionMatrix * mv;
-      }`,
-    fragmentShader: `uniform vec3 color; void main() { gl_FragColor = vec4(color, 1.0); }`,
-  });
-  return outlineMat;
-}
-
-// Adds an outline child to every mesh under `root` that passes `filter`.
-export function addOutlines(root, filter = () => true) {
-  const targets = [];
-  root.traverse((o) => { if (o.isMesh && !o.userData.outline && filter(o)) targets.push(o); });
-  for (const o of targets) {
-    if (o.children.some((ch) => ch.userData.outline)) continue;
-    const line = new THREE.Mesh(o.geometry, outlineMaterial());
-    line.userData.outline = true;
-    line.raycast = () => {};
-    o.add(line);
-  }
-  return root;
-}
-
 // Shared animated uniforms (wind for grass, water shimmer).
 export const WORLD_TIME = { value: 0 };
 

@@ -176,10 +176,9 @@ export function createJuice({ fx, audio, ui }) {
           if (e.cause === 'moon' || e.cause === 'quit') break;
           const floor = s.world.terrain.height(e.x);
           const wet = e.cause === 'splash';
-          fx.boom(e.x, floor + 1, 3, wet ? 'water' : e.cause === 'mud' ? 'mud' : 'fire');
-          fx.debris(e.x, floor + 1, 26, { colors: wet ? ['#9be7ff', '#ffffff'] : ['#ffb0c4', '#ff8fab', '#ffd23f', '#ffffff'], speed: 16, size: 0.4, floor });
+          fx.boom(e.x, floor + 1, 3, wet ? 'water' : e.cause === 'mud' ? 'mud' : 'dirt');
+          fx.debris(e.x, floor + 1, 14, { colors: wet ? ['#9be7ff', '#ffffff'] : ['#ffb0c4', '#ff8fab', '#ffd23f', '#ffffff'], speed: 16, size: 0.4, floor });
           fx.burst(e.x, floor + 2, 40, { colors: ['#ffd23f', '#ff7aa2', '#b8ff2e', '#26e0ff'], speed: 18, life: 1.4, size: 8, kind: 'confetti', gravity: 9 });
-          fx.text(e.x, floor + 5, pick(['PIG.EXE STOPPED', 'BONK 💀', 'EMOTIONAL DAMAGE', 'HE FELL APART', 'OOF']), { color: '#ff2e88', size: 40, life: 1.6 });
           fx.shake(14);
           fx.slowmo(0.3);
           audio.boom(true);

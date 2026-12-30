@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DIST = join(ROOT, 'dist');
-const CG_TAG = '<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>';
+const CG_TAG = '<script defer src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>';
 const forward = 'function (e) { if (window.WPF_SDK_EVENT) window.WPF_SDK_EVENT(e); }';
 const id = (name) => JSON.stringify(process.env[name] || `PASTE_${name}_HERE`);
 

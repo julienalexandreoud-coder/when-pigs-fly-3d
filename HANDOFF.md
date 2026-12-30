@@ -1,41 +1,55 @@
-# Handoff: "When Pigs Fly: Yeet to the Moon" on CrazyGames
+# Handoff: When Pigs Fly on CrazyGames
 
-**Status 2026-10-15: SUBMITTED, Awaiting review (Basic Launch).** Portal game id b1cfa4cb-09aa-4122-a1f6-e41ff0a9ab20,
-build a235b90e-499b-4316-821d-f79f8e3b39e7 (commit 118791b). Arcade; tags 3D, Animal, Physics, Incremental, Skill;
-HTML5, Data Module saves, mobile BOTH, SDK mute; covers from `covers/v2`, videos from `videos/v2`.
-Next: wait for the review email; during Basic Launch, updates go through game page > "Submit new version" (steps 2-3 below).
-The steps below are kept as the recipe for future submissions.
+**Status 2026-12-30: NOT submitted. Branch `relaunch/quality-pass` holds the build for a next try.**
 
-## Why a new game
-The original "When Pigs Fly" (portal id f6f93a6e-72b0-488a-ade2-a32e31ccef54) was **rejected on 03.10.2026** after Basic Launch
-("did not reach the performance benchmarks"). CrazyGames does not accept new versions of a rejected game: per their docs
-(https://docs.crazygames.com/resources/basic-launch-metrics/) it must be **submitted as a NEW game with significant improvements**.
-The old name is still taken, so the owner chose the new name **When Pigs Fly: Yeet to the Moon**. Do not delete the old entry.
+| Entry | Portal id | Result |
+|---|---|---|
+| When Pigs Fly | f6f93a6e-72b0-488a-ade2-a32e31ccef54 | Basic Launch, rejected 03.10.2026 on its numbers: 1-minute conversion 56 % desktop, 33 % mobile; 5 min playtime |
+| When Pigs Fly: Yeet to the Moon | b1cfa4cb-09aa-4122-a1f6-e41ff0a9ab20 | Rejected in review for "overall quality" |
 
-Improvements since the rejected build (commits 48b9186, bd8dbe2, 118791b): one-button controls (hold = fly up, let go = glide),
-calm HUD, one-click "Upgrade & Yeet!" button, soft Nana-to-the-Moon style shop and cards, new logo, new listing text.
+A rejected game gets no new version. A next try is a NEW entry, with a NEW name and visible improvements. Do not delete the old entries.
+
+## Before submitting again
+- [ ] **Name** (owner decides): at most 35 characters, not used before. Exactly the same in the listing, on the logo in the game
+      (`js/logo.js`, `css/logo.css`, `<title>`, `.boot` in `index.html`) and on the covers. Last time the listing said
+      "Yeet to the Moon" while game and covers did not.
+- [ ] **Covers**: `covers/v2` shows the old pig from AI art and the old name. Make new ones from the game's own models. No text
+      but the name; keep the top-left corner free, the portal puts labels there.
+- [ ] **Play stats** (owner decides): `js/stats.js` is wired but OFF. Create a Firebase Realtime Database, publish
+      `stats/database.rules.json`, put its address in `DB`. Without it, nobody can see where players leave.
+- [ ] Try it on a real phone. Only emulated phones were tested.
+
+## What changed in this build
+- **Characters** are modelled (Blender script), not built from code shapes: Pip has faces for calm, brave, scared, dizzy. All
+  wings, rockets, helmets and the slingshot are new. The black jagged outlines are gone.
+- **First session**: every flight ends on the results card. After flight 1 it offers a bigger slingshot, wings and a first
+  rocket, with pictures. Before, the first three flights skipped that card, so the upgrades stayed hidden until flight 4.
+- **Screens**: nothing covers Pip any more; one message at a time; Moon, mountains and sky redrawn; sharper on phones.
+- **Portal rules**: losing the focus pauses the game but no longer reports `gameplayStop`; the page shows its start picture
+  before the SDK has loaded.
 
 ## Files
-- Build: `node tools/pack.mjs crazygames` -> `dist/when-pigs-fly-crazygames/` (46 files, ~330 KB, `index.html` at the root,
-  CrazyGames SDK v3, ads OFF in the crazygames adapter, as Basic Launch requires). `node --test tests/*.test.mjs`: 63 pass.
-- Covers (new logo): `covers/v2/cover-landscape-1920x1080.png`, `cover-portrait-800x1200.png`, `cover-square-800x800.png`
-  (re-render: dev server on 8771, then `tools/cover-art.html?w=W&h=H&img=gpt-landscape-b.png|gpt-portrait.png` in headless Edge).
-- Preview videos (13 s, under the 10 MB upload cap): `videos/v2/landscape.mp4` (1280x720), `videos/v2/portrait.mp4` (720x1280)
-  (re-record: `node tools/record-video.mjs W H out.mp4 13`, dev server must run).
-- Listing text: `SUBMISSION.md` (title, description, controls, tags).
+- Build: `node tools/pack.mjs crazygames` -> `dist/when-pigs-fly-crazygames/` (`index.html` at the root, ~660 KB zipped,
+  CrazyGames SDK v3, ads OFF in the crazygames adapter, as Basic Launch requires). Tests: `npm test`.
+- Preview videos (18 s, no sound, under the 10 MB upload cap): `videos/v3/preview-landscape.mp4` (1920x1080) and
+  `videos/v3/preview-portrait.mp4` (1080x1620). The portal wants 2:3 for portrait; the 9:16 file in `videos/v2` does not fit.
+  Re-record with the dev server on 8771: `node tools/record-video.mjs 1920 1080 videos/v3/preview-landscape.mp4 17`.
+- Characters: `tools/blender/characters.py` writes `js/three/characters.data.js` (about 15 s):
+  `blender -b --factory-startup -P tools/blender/characters.py -- js/three/characters.data.js`
+- Listing text: `SUBMISSION.md`.
 
 ## Portal steps (developer.crazygames.com, account "Jaor")
-1. My Games > **Submit a game**. Name: `When Pigs Fly: Yeet to the Moon`. Engine HTML5. Saves: Data Module. Mobile: yes, both orientations.
+1. My Games > **Submit a game**. Name: the new name (see above). Engine HTML5. Saves: Data Module. Mobile: yes, both orientations.
 2. Game files: the input is a **folder picker**; a .zip does not work. Upload all files of `dist/when-pigs-fly-crazygames/`
    keeping their relative paths (`css/…`, `js/…`, `js/three/…`, `vendor/…`, `fonts/…`). With browser automation: put the files
    into a temporary `<input multiple>`, then set the portal input's `files` (defineProperty) to an array of Files whose
    `webkitRelativePath`/`path` are `when-pigs-fly/<relative path>`, and dispatch `change`. Save, then **Preview / Go to QA**.
 3. QA preview: the game fires `gameplayStart` on the launch screen, so the automatic checks pass. Continue opens the QA checklist:
-   answer **Yes** to every row, **N/A** for the T&C row, add notes, tick the confirm box, Continue. (Owner gave permission.)
+   answer **Yes** to every row, **N/A** for the T&C row, add notes, tick the confirm box, Continue. (Ask the owner first, every time.)
 4. Details: Category **Casual** (or Arcade); tags (max 5) e.g. 3D, Funny, Animal, Upgrade, Flying; description and controls from
    `SUBMISSION.md` (Quill editors: type paragraph by paragraph). Covers: click each cover's Upload button first (sets UploadType),
    then choose the file and press Submit in the crop dialog. Videos go straight into the two video inputs; wait ~20 s for conversion.
-5. Last step: tick **Terms & Conditions** and **PEGI 12**, then **Submit for approval**. (Owner gave permission for all of this.)
+5. Last step: tick **Terms & Conditions** and **PEGI 12**, then **Submit for approval**. (Ask the owner first, every time.)
 
 ## Other portals (already done)
 - itch.io: live at https://jaorabun.itch.io/when-pigs-fly (no ads; upload `node tools/pack.mjs itch` zip for updates).

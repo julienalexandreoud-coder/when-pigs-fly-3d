@@ -1,7 +1,9 @@
 // Launch site: barn, silo, windmill, fences, the farmer, a sign and the
 // launcher (which changes model with the Launcher upgrade tier).
 
-import { THREE, Builder, G, mat, toon, vertexToon, addOutlines } from './kit.js';
+import { THREE, Builder, G, mat, vertexToon } from './kit.js';
+import { paintedPart, toyMaterial } from './sculpted.js';
+import { mirrored } from './gear3d.js';
 import { HILL, LAUNCH_ANGLE } from '../config.js';
 
 const DIR = new THREE.Vector3(Math.cos(LAUNCH_ANGLE), Math.sin(LAUNCH_ANGLE), 0);
@@ -88,80 +90,128 @@ function windmill() {
   return grp;
 }
 
+const FARMER = {
+  shirt: '#d8434a', denim: '#3565a8', boot: '#5b3622', brass: '#f4c04a', skin: '#f2bd8b', nose: '#e8936b',
+  hair: '#f7f4ee', straw: '#f0c65a', band: '#c9343c',
+};
+
+// The farmer, modelled in Blender (tools/blender/characters.py).
 function farmer() {
   const grp = new THREE.Group();
-  const body = new Builder();
-  body.add(G.box(), '#2f5d9e', mat(-0.22, 0.5, 0, 0, 0, 0, [0.32, 1, 0.34]));
-  body.add(G.box(), '#2f5d9e', mat(0.22, 0.5, 0, 0, 0, 0, [0.32, 1, 0.34]));
-  body.add(G.box(), '#4a2c1d', mat(-0.22, 0.05, 0.06, 0, 0, 0, [0.36, 0.14, 0.5]));
-  body.add(G.box(), '#4a2c1d', mat(0.22, 0.05, 0.06, 0, 0, 0, [0.36, 0.14, 0.5]));
-  body.add(G.cyl(0.42, 0.48, 10), '#d64045', mat(0, 1.45, 0, 0, 0, 0, [1, 1, 0.8]));
-  body.add(G.box(), '#2f5d9e', mat(0, 1.25, 0.25, 0, 0, 0, [0.7, 0.6, 0.2]));
-  body.add(G.sphere(12, 10), '#f1c27d', mat(0, 2.3, 0, 0, 0, 0, 0.42));
-  body.add(G.sphere(8, 6), '#e0a96d', mat(0, 2.25, 0.42, 0, 0, 0, 0.1));
-  body.add(G.sphere(10, 6), '#f8f9fa', mat(0, 2.05, 0.25, 0, 0, 0, [0.36, 0.25, 0.2]));
-  body.add(G.cyl(0.9, 0.9, 16), '#f2c14e', mat(0, 2.62, 0, 0, 0, 0, [1, 0.06, 1]));
-  body.add(G.cyl(0.4, 0.46, 12), '#f2c14e', mat(0, 2.85, 0, 0, 0, 0, [1, 0.45, 1]));
-  body.add(G.cyl(0.47, 0.47, 12), '#d64045', mat(0, 2.7, 0, 0, 0, 0, [1, 0.1, 1]));
-  for (const s of [1, -1]) body.add(G.sphere(6, 4), '#3a2230', mat(0.15 * s, 2.38, 0.38, 0, 0, 0, 0.05));
-  grp.add(body.mesh());
-  const arms = [];
+  const cloth = toyMaterial({ rim: 0.25, roughness: 0.85 });
+  const part = (name, parent, flip = false) => {
+    const g = paintedPart(name, FARMER);
+    const m = new THREE.Mesh(flip ? mirroredX(g) : g, cloth);
+    m.castShadow = true;
+    parent.add(m);
+    return m;
+  };
+  part('farmerBody', grp);
+  const head = new THREE.Group();
+  grp.add(head);
+  for (const n of ['farmerHead', 'farmerHair', 'farmerHat']) part(n, head);
+  const eyes = new Builder();
   for (const s of [1, -1]) {
-    const pivot = new THREE.Group();
-    pivot.position.set(0.5 * s, 1.8, 0);
-    const a = new Builder();
-    a.add(G.cyl(0.13, 0.13, 8), '#d64045', mat(0, -0.45, 0, 0, 0, 0, [1, 0.9, 1]));
-    a.add(G.sphere(8, 6), '#f1c27d', mat(0, -0.95, 0, 0, 0, 0, 0.15));
-    pivot.add(a.mesh());
-    grp.add(pivot);
-    arms.push(pivot);
+    eyes.add(G.sphere(12, 8), '#ffffff', mat(0.17 * s, 2.42, 0.36, 0, 0, 0, [0.085, 0.1, 0.06]), { flat: false });
+    eyes.add(G.sphere(10, 8), '#2a1a24', mat(0.165 * s, 2.41, 0.405, 0, 0, 0, [0.045, 0.06, 0.03]), { flat: false });
   }
+  head.add(eyes.mesh({ shadow: false }));
+  const arms = [1, -1].map((s) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(0.46 * s, 1.72, 0);
+    part('farmerArm', pivot, s < 0);
+    grp.add(pivot);
+    return pivot;
+  });
   grp.userData.arms = arms;
+  grp.userData.head = head;
   grp.position.set(-4.6, HILL, 2.8);
   grp.rotation.y = 0.5;
   return grp;
 }
 
+const MIRROR_X = new THREE.Matrix4().makeRotationY(Math.PI);
+// Left and right arm: mirror on z, then half a turn, is a mirror on x.
+const mirroredX = (g) => mirrored(g).applyMatrix4(MIRROR_X);
+
 // ---------- launchers ----------
 // Every launcher has its launch point at SEAT (local) and returns the pig seat
 // for a pull amount 0..1 via userData.seat(pull, out).
+// A branch with a fork wide enough for Pip to fly through, two rubber bands
+// and a leather patch that sits behind him.
+function forkBranch(s, half) {
+  const v = (x, y, z) => new THREE.Vector3(x, y, z);
+  const trunk = new THREE.CatmullRomCurve3([v(0, -0.2, 0), v(0.05, 0.5 * s, 0.03), v(0, 1.0 * s, 0)]);
+  const arm = (z) => new THREE.CatmullRomCurve3([v(0, 0.85 * s, 0), v(0.02, 1.25 * s, 0.6 * half * z), v(0, 1.85 * s, half * z), v(-0.05, 2.95 * s, half * 1.04 * z)]);
+  return [
+    new THREE.TubeGeometry(trunk, 8, 0.36 * s, 12),
+    ...[1, -1].map((z) => new THREE.TubeGeometry(arm(z), 18, 0.25 * s, 12)),
+    ...[1, -1].map((z) => new THREE.SphereGeometry(0.27 * s, 12, 8).translate(-0.05, 2.95 * s, half * 1.04 * z)),
+  ];
+}
+
+// Made once and shared: the launcher is rebuilt with every upgrade.
+const plain = (color, roughness, side = THREE.FrontSide) => {
+  const m = toyMaterial({ roughness });
+  m.vertexColors = false;
+  m.color.set(color);
+  m.side = side;
+  return m;
+};
+const WOOD = plain('#a8693c', 0.75);
+const DARK_WOOD = plain('#8a5530', 0.75);
+const RUBBER = plain('#e5383f', 0.45);
+const LEATHER = plain('#6d4327', 0.7, THREE.DoubleSide);
+const EARTH = new THREE.MeshStandardMaterial({ color: '#8a5f3f', roughness: 1 });
+const STONE = new THREE.MeshStandardMaterial({ color: '#b9b4ad', roughness: 0.9 });
+
 function slingshot(big) {
-  const s = big ? 1.3 : 1.1;
-  const b = new Builder();
-  const wood = big ? '#6f4b2e' : '#8d5a35';
+  const s = big ? 1.18 : 1;
+  const HALF = 1.45 * s;
   const X = 0.7;
-  b.add(G.cyl(0.3 * s, 0.4 * s, 8), wood, mat(X, 0.8 * s, 0, 0, 0, 0, [1, 1.6 * s, 1]));
-  for (const z of [1, -1]) {
-    b.add(G.cyl(0.22 * s, 0.28 * s, 8), wood, mat(X, 2.0 * s, 0.5 * z * s, z * 0.55, 0, 0, [1, 1.3 * s, 1]));
-    b.add(G.cyl(0.3 * s, 0.3 * s, 8), '#e63946', mat(X, 2.55 * s, 0.85 * z * s, z * 0.55, 0, 0, [1, 0.25, 1]));
-  }
-  b.add(G.box(), '#6b4a3a', mat(X, 0.12, 0, 0, 0, 0, [2.4, 0.24, 2.4]));
+  const TOP = 2.62 * s;
   const grp = new THREE.Group();
-  grp.add(b.mesh());
-  const bandMat = toon('#e63946');
-  const bands = [1, -1].map(() => {
-    const m = new THREE.Mesh(G.box(), bandMat);
+  const add = (geometry, material, x = 0, y = 0, z = 0) => {
+    const m = new THREE.Mesh(geometry, material);
+    m.position.set(x, y, z);
+    m.receiveShadow = true;
     grp.add(m);
     return m;
+  };
+  for (const g of forkBranch(s, HALF)) add(g, big ? DARK_WOOD : WOOD, X, 0, 0);
+  // wrapped rubber on both tips
+  for (const z of [1, -1]) {
+    for (let i = 0; i < 3; i++) {
+      const ring = add(new THREE.TorusGeometry(0.27 * s, 0.075 * s, 8, 18), RUBBER, X - 0.03, TOP - 0.13 + i * 0.13, HALF * 1.03 * z);
+      ring.rotation.x = Math.PI / 2;
+    }
+  }
+  // a small heap of earth and stones holds the branch
+  add(new THREE.SphereGeometry(1, 20, 10), EARTH, X, -0.12, 0).scale.set(1.25, 0.5, 1.25);
+  [[1.0, 0.3], [0.55, 1.05], [-0.45, 0.95], [-0.95, 0.1], [0.75, -0.85], [-0.4, -1]].forEach(([x, z], i) => {
+    const r = 0.24 + (i % 3) * 0.06;
+    const rock = add(new THREE.IcosahedronGeometry(r, 2), STONE, X + x, r * 0.35, z);
+    rock.scale.y = 0.72;
   });
-  const pouch = new THREE.Mesh(G.box(), toon('#6b4a3a'));
-  grp.add(pouch);
-  const tip = new THREE.Vector3(X, 2.8 * s, 0);
+  const bandGeo = new THREE.CylinderGeometry(0.085, 0.085, 1, 10).rotateX(Math.PI / 2);
+  const bands = [1, -1].map(() => add(bandGeo, RUBBER));
+  const pouch = add(new THREE.SphereGeometry(1.36, 20, 10, 0, Math.PI, Math.PI * 0.36, Math.PI * 0.28), LEATHER);
+  const pouchTurn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), LAUNCH_ANGLE)
+    .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2));
+  pouch.quaternion.copy(pouchTurn);
+
+  const tip = new THREE.Vector3(X, 2.7 * s, 0);
+  const forward = new THREE.Vector3(0, 0, 1);
   grp.userData.seat = (pull, out) => out.copy(tip).addScaledVector(DIR, -(0.9 + pull * 1.8)).add(new THREE.Vector3(0, 0.15, 0));
   grp.userData.animate = (pull) => {
     const seat = grp.userData.seat(pull, new THREE.Vector3());
-    const back = seat.clone().addScaledVector(DIR, -0.9);
-    pouch.position.copy(back);
-    pouch.scale.set(0.25, 1.1, 1.3);
-    pouch.rotation.z = LAUNCH_ANGLE;
+    pouch.position.copy(seat);
     [1, -1].forEach((z, i) => {
-      const a = new THREE.Vector3(X, 2.8 * s, 1.05 * z * s);
-      const bz = back.clone().setZ(0.6 * z);
-      const len = a.distanceTo(bz);
-      const m = bands[i];
-      m.position.copy(a).add(bz).multiplyScalar(0.5);
-      m.scale.set(0.14, 0.14, len);
-      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), bz.clone().sub(a).normalize());
+      const a = new THREE.Vector3(X, TOP, HALF * 1.03 * z);
+      const end = seat.clone().addScaledVector(DIR, -0.5).setZ(1.25 * z);
+      bands[i].position.copy(a).add(end).multiplyScalar(0.5);
+      bands[i].scale.set(1, 1, a.distanceTo(end));
+      bands[i].quaternion.setFromUnitVectors(forward, end.sub(a).normalize());
     });
   };
   return grp;
@@ -290,7 +340,7 @@ function railgun() {
   return grp;
 }
 
-function launcherFor(tier) {
+export function launcherFor(tier) {
   if (tier <= 0) return slingshot(false);
   if (tier === 1) return slingshot(true);
   if (tier === 2) return catapult();
@@ -314,7 +364,6 @@ export function createFarm(scene) {
   const mill = windmill();
   scene.add(mill);
   const man = farmer();
-  addOutlines(man);
   scene.add(man);
   let launcher = null;
   let tierNow = -1;
@@ -347,6 +396,7 @@ export function createFarm(scene) {
       const up = cheer < 0 ? 1 : 0;
       arms[0].rotation.z = up ? 2.6 + Math.sin(t * 14) * 0.3 : 0.15 + Math.sin(t * 2) * 0.05;
       arms[1].rotation.z = up ? -2.6 - Math.sin(t * 14 + 1) * 0.3 : -0.15;
+      man.userData.head.rotation.set(up ? -0.25 : Math.sin(t * 1.3) * 0.04, up ? 0.5 : 0.35 + Math.sin(t * 0.7) * 0.25, 0);
       man.position.y = HILL + (up ? Math.abs(Math.sin(t * 9)) * 0.35 : 0);
       launcher.userData.seat(pull, seat);
       return seat.clone().add(grp.position);

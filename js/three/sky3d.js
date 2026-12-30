@@ -39,7 +39,7 @@ function makeDome() {
     },
     vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: `uniform vec3 top; uniform vec3 bottom; uniform vec3 sunDir; uniform float sunAmt; varying vec3 vDir;
-      void main(){ float h = clamp(vDir.y * 1.6 + 0.12, 0.0, 1.0); vec3 c = mix(bottom, top, pow(h, 0.75));
+      void main(){ float h = smoothstep(-0.12, 0.62, vDir.y); vec3 c = mix(bottom, top, h);
       float s = max(dot(normalize(vDir), sunDir), 0.0); c += vec3(1.0,0.95,0.8) * pow(s, 24.0) * 0.35 * sunAmt;
       gl_FragColor = vec4(c, 1.0);
       #include <colorspace_fragment>
@@ -70,13 +70,33 @@ function makeStars() {
   return p;
 }
 
+// Smooth ball with soft grey seas and round craters, shaded towards one side.
 function makeMoon() {
-  const b = new Builder();
-  b.addPainted(new THREE.IcosahedronGeometry(1, 3), (x, y, z) => {
-    const n = Math.sin(x * 7.1 + y * 3.3) * Math.sin(z * 6.2 - y * 4.7) + Math.sin(x * 13 + z * 11) * 0.4;
-    return new THREE.Color(n > 0.55 ? '#a7a39a' : n < -0.6 ? '#bdb8ad' : '#e9e4d6');
+  const geo = new THREE.SphereGeometry(1, 128, 80);
+  const pos = geo.attributes.position;
+  const col = new Float32Array(pos.count * 3);
+  const craters = Array.from({ length: 46 }, (_, i) => {
+    const y = hash01(i, 21) * 1.8 - 0.9;
+    const a = hash01(i, 22) * Math.PI * 2;
+    const r = Math.sqrt(1 - y * y);
+    return { d: new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), r: 0.05 + hash01(i, 23) ** 3 * 0.22 };
   });
-  const m = new THREE.Mesh(b.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
+  const v = new THREE.Vector3();
+  const light = new THREE.Vector3(-0.5, 0.45, 0.75).normalize();
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).normalize();
+    const sea = Math.sin(v.x * 2.6 + 1.3) * Math.sin(v.y * 3.1 + v.z * 1.7) + Math.sin(v.z * 3.7 - v.x * 2.2) * 0.6;
+    let shade = 1 - 0.15 * THREE.MathUtils.smoothstep(sea, 0.15, 0.75);
+    for (const k of craters) {
+      const q = v.distanceTo(k.d) / k.r;
+      if (q < 1.25) shade += q < 0.92 ? -0.1 : 0.05 * (1 - Math.abs(q - 1.05) / 0.2);
+    }
+    shade *= 0.82 + 0.2 * Math.max(0, v.dot(light));
+    c.set('#fbf4de').multiplyScalar(shade).toArray(col, i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
   m.frustumCulled = false;
   return m;
 }
@@ -95,20 +115,57 @@ function cloudGeometry(v) {
   return g;
 }
 
-function mountainMesh(cell) {
-  const b = new Builder();
-  const n = 2 + Math.floor(hash01(cell, 3) * 2);
-  for (let i = 0; i < n; i++) {
-    const h = 180 + hash01(cell, i, 5) * 260;
-    const r = 200 + hash01(cell, i, 6) * 220;
-    const x = cell * MOUNTAIN_CELL + hash01(cell, i, 7) * MOUNTAIN_CELL;
-    const z = -1500 - hash01(cell, i, 8) * 700;
-    const snow = h * (0.72 + hash01(cell, i, 9) * 0.1);
-    b.addPainted(new THREE.ConeGeometry(1, 1, 6 + Math.floor(hash01(cell, i) * 3), 3), (px, py) => new THREE.Color(py > snow - h / 2 ? '#f4f7fb' : py > 0 ? '#7f9cc0' : '#6b8fb0'),
-      mat(x, h / 2 - 10, z, 0, hash01(cell, i, 10) * 3, 0, [r, h, r]));
+const ROCK = new THREE.Color('#7fa3cc');
+const HAZE = new THREE.Color('#b9d8f0');
+const SNOW = new THREE.Color('#ffffff');
+const MOUNTAIN_ROWS = 6;
+
+// One peak: a crooked cone whose foot melts into the haze. Flat facets, but
+// colours run smoothly from valley to snow, so no edge cuts through the slope.
+function addPeak(out, cell, i) {
+  const h = 180 + hash01(cell, i, 5) * 260;
+  const r = 200 + hash01(cell, i, 6) * 220;
+  const x0 = cell * MOUNTAIN_CELL + hash01(cell, i, 7) * MOUNTAIN_CELL;
+  const z0 = -1500 - hash01(cell, i, 8) * 700;
+  const sides = 9;
+  const snowline = 0.6 + hash01(cell, i, 9) * 0.1;
+  const point = (row, side) => {
+    const k = row / MOUNTAIN_ROWS;
+    const s = side % sides;
+    const wide = (1 - k) * (1 + (k > 0 && k < 1 ? (hash01(cell * 31 + i, row, s) - 0.5) * 0.28 : 0));
+    const a = ((s + hash01(cell, i, 10) + (row % 2) * 0.5) / sides) * Math.PI * 2;
+    const snow = THREE.MathUtils.smoothstep(k + (hash01(cell + 7, s, row) - 0.5) * 0.12, snowline, snowline + 0.08);
+    const color = HAZE.clone().lerp(ROCK, Math.min(1, k * 1.9)).lerp(SNOW, snow);
+    return { p: new THREE.Vector3(x0 + Math.cos(a) * r * wide, k * h - 10, z0 + Math.sin(a) * r * wide), color };
+  };
+  const face = (...corners) => {
+    const n = new THREE.Triangle(...corners.map((c) => c.p)).getNormal(new THREE.Vector3());
+    for (const c of corners) {
+      out.pos.push(c.p.x, c.p.y, c.p.z);
+      out.nrm.push(n.x, n.y, n.z);
+      out.col.push(c.color.r, c.color.g, c.color.b);
+    }
+  };
+  for (let row = 0; row < MOUNTAIN_ROWS; row++) {
+    const shift = row % 2;
+    for (let s = 0; s < sides; s++) {
+      const low = [point(row, s), point(row, s + 1)];
+      const high = [point(row + 1, s + shift), point(row + 1, s + 1 + shift)];
+      face(low[0], high[0], low[1]);
+      if (row < MOUNTAIN_ROWS - 1) face(low[1], high[0], high[1]);
+    }
   }
-  const m = new THREE.Mesh(b.build(), vertexToon());
-  return m;
+}
+
+function mountainMesh(cell) {
+  const out = { pos: [], nrm: [], col: [] };
+  const n = 2 + Math.floor(hash01(cell, 3) * 2);
+  for (let i = 0; i < n; i++) addPeak(out, cell, i);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(out.pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(out.nrm, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(out.col, 3));
+  return new THREE.Mesh(g, vertexToon());
 }
 
 export function createSky(scene) {

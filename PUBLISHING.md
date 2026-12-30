@@ -1,6 +1,6 @@
 # Publishing When Pigs Fly on web portals
 
-`npm run pack` builds one zip per portal in `dist/` (index.html at the zip root, ~330 KB, no external files besides the
+`npm run pack` builds one zip per portal in `dist/` (index.html at the zip root, ~660 KB, no external files besides the
 portal's own SDK). Each build wires in that portal's ad SDK; `js/sdk.js` picks the adapter from `window.WPF_PLATFORM`.
 
 | Zip | Portal | Ads in the build | How you get paid |

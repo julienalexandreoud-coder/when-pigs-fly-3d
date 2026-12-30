@@ -3,16 +3,25 @@
 
 import { HILL, scaleAt, clamp } from './config.js';
 
-const READY = { x: -0.5, y: HILL + 4.2, span: 23 };
+// Launch screen: close to Pip for the small launchers, further back for the
+// big machines (cannons, tractor, railgun) that need the room.
+const READY_NEAR = { x: -0.4, y: HILL + 2.0, span: 17 };
+const READY_FAR = { x: -0.5, y: HILL + 2.9, span: 21 };
+const BIG_LAUNCHER = 2;
+// Phones held upright: closer, with Pip between the goal bar and the button.
+const PORTRAIT_LIFT = 1.1;
+const PORTRAIT_ZOOM = 0.78;
+const readyView = (tier) => (tier >= BIG_LAUNCHER ? READY_FAR : READY_NEAR);
 
 export function createCamera() {
-  return { x: READY.x, y: READY.y, span: READY.span, z: 20 };
+  return { ...READY_NEAR, z: 20 };
 }
 
-export function snapToReady(cam, W = 16, H = 9) {
+export function snapToReady(cam, W = 16, H = 9, tier = 0) {
+  const READY = readyView(tier);
   cam.x = READY.x;
-  cam.y = READY.y - (H > W ? READY.span * 0.14 : 0);
-  cam.span = READY.span;
+  cam.y = READY.y + (H > W ? PORTRAIT_LIFT : 0);
+  cam.span = H > W ? READY.span * PORTRAIT_ZOOM : READY.span;
 }
 
 // View span (metres across the longer screen axis) for a flight state.
@@ -23,15 +32,15 @@ export function targetSpan(speed, alt) {
   return clamp(Math.max(30 * s, speed * 2.3), 30, 85 * s);
 }
 
-export function updateCamera(cam, W, H, dt, { mode, pig, groundAt }) {
+export function updateCamera(cam, W, H, dt, { mode, pig, groundAt, tier = 0 }) {
+  const READY = readyView(tier);
   // Portrait phones: measure the span on a shortened long axis and look
   // further ahead so there is room to see what is coming.
   const portrait = H > W;
   const long = portrait ? Math.max(W * 1.2, H * 0.62) : Math.max(W, H * 0.75);
   let tx = READY.x;
-  // Portrait: frame the launcher higher so the missions list below does not cover Pip.
-  let ty = READY.y - (H > W ? (READY.span * H) / long * 0.14 : 0);
-  let span = READY.span;
+  let ty = READY.y + (portrait ? PORTRAIT_LIFT : 0);
+  let span = portrait ? READY.span * PORTRAIT_ZOOM : READY.span;
   if (mode !== 'ready' && pig) {
     const speed = Math.hypot(pig.vx, pig.vy);
     span = targetSpan(speed, pig.y);

@@ -1,12 +1,12 @@
 // Boot, state machine and main loop.
-import { STEP, PIG_R, LAUNCH_ANGLE, scaleAt, formatInt, formatDistance } from './config.js';
+import { STEP, PIG_R, LAUNCH_ANGLE, scaleAt, formatInt } from './config.js';
 import { createWorld } from './world.js';
 import { SEG } from './terrain.js';
 import { createFlight, stepFlight, canSkip, simulateToEnd, rebound, summarize } from './physics.js';
 import { needleAt, meterPeriod, launchZone, launchPower } from './launch.js';
-import { nextGoal, affordableCount, autoBuyPlan } from './economy.js';
+import { nextGoal, affordableCount, nextPlan } from './economy.js';
 import { missionDone, missionText } from './missions.js';
-import { skinById, upgradeById } from './upgrades.js';
+import { skinById } from './upgrades.js';
 import {
   DEFAULT_SAVE, createStorage, recordFlight, buyUpgrade, buySkin, addCoins, markTip, statsOf, update,
 } from './save.js';
@@ -24,6 +24,7 @@ import { createCoach } from './coach.js';
 import { updateRush } from './rush.js';
 import { goalAt, goalReward, goalValue, goalText } from './goals.js';
 import { nudges } from './nudge.js';
+import { createStats } from './stats.js';
 
 const PARAMS = new URLSearchParams(location.search);
 const DEBUG = PARAMS.has('debug');
@@ -37,6 +38,7 @@ const CAUSES = {
   moon: 'Pip actually made it to the Moon. history.',
 };
 
+const stats = createStats({ enabled: !DEBUG });
 const canvas = document.getElementById('game');
 const renderer = createRenderer(canvas);
 const audio = createAudio();
@@ -50,21 +52,23 @@ const S = {
   squash: 0, golden: false, banked: null, result: null, doubled: false, backTo: 'ready',
   prevBest: 0, recordShown: false, shownMissions: new Set(), hintUntil: 0, hintKind: null,
   username: null, adBusy: false, autoplay: false, endTimer: 0, sixSeven: new Set(), modal: false,
-  coachScale: 1, resultsAt: 0,
+  coachScale: 1, resultsAt: 0, upgraded: false, goalCoins: 0,
 };
 
 // New players get a big LAUNCH button; if nobody clicks for a few seconds it
 // grows and shakes. It never launches by itself.
 const IDLE_NUDGE_S = 3;
-const END_PAUSE = 0.55;
+const END_PAUSE = 1.05; // long enough to see the tumble and the coins
 const MAX_EXTRAS = 2;
-// New players: the first flights skip the results card (straight back to the
-// launcher), start with surprise TNT under the landing spot, and never launch
-// too weakly. Flight 1 also ends with a free upgrade.
-const QUICK_FLIGHTS = 3;
-const QUICK_PAUSE = 1.4;
+// New players: the first flights start with surprise TNT under the landing spot
+// and never launch too weakly. Every flight, also the first, ends on the results
+// card, so the upgrade loop is learned in the first minute.
+const DAILY_FROM = 3; // flights before the daily chest is offered
+const LEGEND_FLIGHTS = 3; // flights that show the controls line
 const STARTER_POWER = 0.9;
-const starterBlastsFor = (flights) => (flights < 2 ? 2 : flights < 5 ? 1 : 0);
+// One on flight 1 (it should reach the first upgrades within the first minute),
+// two right after it so the new gear visibly pays off.
+const starterBlastsFor = (flights) => (flights === 0 ? 1 : flights < 3 ? 2 : flights < 5 ? 1 : 0);
 // Distance milestones pay a little bonus the moment they are crossed.
 const MILESTONES = [25, 50, 150, 250, 300, 400, 600, 900, 1250, 2500, 4000, 7500, 10000];
 const milestoneBonus = (m) => Math.max(2, Math.round(m / 25));
@@ -124,7 +128,7 @@ function newReady() {
   S.farmerCheer = 0;
   S.launchKick = 0;
   fx.reset();
-  snapToReady(S.cam, renderer.view.W, renderer.view.H);
+  snapToReady(S.cam, renderer.view.W, renderer.view.H, save.upgrades.launcher || 0);
   ui.hud(false);
   ui.controls(false);
   coach.stop();
@@ -134,8 +138,12 @@ function newReady() {
   S.readyT = 0;
   S.idleShown = false;
   ui.readyIdle(false);
+  if (S.upgraded) {
+    S.upgraded = false;
+    fx.burst(0, 30, 60, { colors: ['#ffd23f', '#ff7aa2', '#5fd36b', '#26c0ff'], speed: 15, life: 1.5, size: 9, kind: 'confetti', gravity: 9 });
+  }
   ui.ready(save, { golden: S.golden, goldenOffer: canRewarded() && hasRocket() && save.flights >= 2 });
-  ui.tapText(save.flights < 2 ? 'or tap anywhere' : 'Tap / SPACE to YEET');
+  ui.tapText(input.usedTouch ? 'Tap to YEET!' : 'Click or SPACE to YEET!');
   maybeShowDaily();
   // The launch screen is playable (timing the power meter), so it counts as gameplay.
   Sdk.gameplayStart();
@@ -143,7 +151,7 @@ function newReady() {
 
 // Daily chest: offered on the launch screen once per day, from the second visit on.
 function maybeShowDaily() {
-  if (save.flights < QUICK_FLIGHTS || S.adBusy) return;
+  if (save.flights < DAILY_FROM || S.adBusy) return;
   const st = dailyStatus(save, dayKey());
   if (!st.available) return;
   S.modal = true;
@@ -167,15 +175,16 @@ function launch() {
   audio.startMusic();
   const v = needleAt(S.meterT, meterPeriod(save.flights));
   const zone = launchZone(v);
-  const stats = statsOf(save);
+  const gear = statsOf(save);
   const power = save.flights < 2 ? Math.max(launchPower(v), STARTER_POWER) : launchPower(v);
-  S.flight = createFlight(stats, { power, perfect: zone === 'perfect', golden: S.golden, starterBlasts: starterBlastsFor(save.flights) });
+  S.flight = createFlight(gear, { power, perfect: zone === 'perfect', golden: S.golden, starterBlasts: starterBlastsFor(save.flights) });
   S.golden = false;
   S.prevBest = save.best.alt;
   S.prevDist = save.best.dist;
   S.recordShown = false;
   S.shownMissions = new Set();
   S.sixSeven = new Set();
+  S.goalCoins = 0;
   S.hintKind = null;
   S.launchKick = 1;
   S.farmerCheer = -1;
@@ -188,7 +197,7 @@ function launch() {
   ui.hud(true);
   showFlightControls();
   coach.start(save.tips, input.usedTouch);
-  const big = (stats.tiers.launcher || 0) >= 3;
+  const big = (gear.tiers.launcher || 0) >= 3;
   audio.launch(big);
   fx.shake(big ? 8 : 3);
   fx.burst(S.flight.x, S.flight.y, big ? 18 : 8, { colors: big ? ['#ffffff', '#dee2e6', '#ffd166'] : ['#ffffff'], speed: 10, life: 0.6, size: 7, kind: 'smoke', gravity: -2, dir: LAUNCH_ANGLE, spread: 1.2 });
@@ -198,9 +207,10 @@ function launch() {
     fx.flash('255,255,255', 0.35);
     ui.banner('PERFECT LAUNCH!', 'extra speed', 1000);
   } else if (zone === 'weak' && save.flights > 0) {
-    ui.banner('MID LAUNCH', 'tap in the green', 900);
+    ui.banner('OK LAUNCH', 'green = faster', 900);
   }
-  if (save.flights === 0) ui.banner('FLY TO THE MOON!', 'your goal', 1500);
+  if (save.flights === 0) ui.banner('TO THE MOON!', '', 1100);
+  stats.track('fly', save.flights + 1);
   if (!save.tips.includes('launch')) persist(markTip(save, 'launch'));
   Sdk.gameplayStart();
 }
@@ -213,11 +223,10 @@ function nudgeIdle(realDt) {
   if (S.readyT < IDLE_NUDGE_S) return;
   S.idleShown = true;
   ui.readyIdle(true);
-  ui.tapText('☝️ CLICK LAUNCH! ☝️');
 }
 
 function showFlightControls() {
-  ui.controls(true, { touch: input.usedTouch });
+  ui.controls(true, { touch: input.usedTouch, legend: save.flights < LEGEND_FLIGHTS });
 }
 
 function setHint(kind, text, seconds) {
@@ -229,7 +238,6 @@ function setHint(kind, text, seconds) {
 
 function updateHints() {
   const f = S.flight;
-  const touch = input.usedTouch;
   if (!S.hintKind) {
     if (coach.active) return;
     if (hasRocket() && !save.tips.includes('boost') && f.t > 0.3) {
@@ -298,6 +306,8 @@ function goalCheck() {
   }
   const reward = goalReward(g);
   persist(update(addCoins(save, reward), { goal: save.goal + 1 }));
+  S.goalCoins += reward;
+  stats.track('goal', save.goal);
   audio.medal();
   fx.flash('184,255,46', 0.25);
   fx.burst(f.x, f.y, 30, { colors: ['#b8ff2e', '#ffd23f', '#ff7aa2', '#26e0ff'], speed: 16, life: 1.1, size: 7, kind: 'confetti', gravity: 8, scale: scaleAt(f.y) });
@@ -333,7 +343,10 @@ function stepFlightFrame(dt) {
   const inp = S.autoplay ? botInput(f) : input.read();
   const c = coach.update(f, inp, !S.autoplay && input.holding, S.realDt);
   S.coachScale = c.scale;
-  for (const tip of c.done) persist(markTip(save, tip));
+  for (const tip of c.done) {
+    persist(markTip(save, tip));
+    stats.track('learn', tip);
+  }
   const descending = f.vy < 0 && f.fuel <= 0 && !f.grounded;
   const warp = descending && f.y > 200 ? Math.min(4, 1 + (f.y - 200) / 400) : 1;
   let acc = dt * warp;
@@ -386,13 +399,13 @@ function stepFlightFrame(dt) {
 function flightOver() {
   const f = S.flight;
   S.mode = 'landed';
-  S.quick = !f.moon && save.flights < QUICK_FLIGHTS;
-  S.endTimer = f.moon ? 1.0 : S.quick ? QUICK_PAUSE : END_PAUSE;
+  S.endTimer = f.moon ? 1.0 : END_PAUSE;
   S.cue = null;
   S.coachScale = 1;
   coach.stop();
   ui.controls(false);
   ui.hint(null);
+  ui.quiet();
   audio.silence();
   Sdk.gameplayStop();
   const summary = summarize(f);
@@ -412,7 +425,7 @@ function flightOver() {
 // Big "+coins" pop over the wreck: the reward lands before the results card.
 function cashOut(f, total) {
   const k = scaleAt(f.y);
-  fx.text(f.x, f.y + 8 * k, `+${formatInt(total)} COINS`, { color: '#ffd23f', size: 50, life: 1.3, rise: 90 });
+  fx.text(f.x, f.y + 7 * k, `+${formatInt(total)} COINS`, { color: '#ffd23f', size: 50, life: 1.5, rise: 40 });
   fx.burst(f.x, f.y + 2 * k, 26, { colors: ['#ffe45c', '#ffcf1f', '#fff3b0'], speed: 15, life: 1, size: 7, kind: 'confetti', gravity: 10, dir: Math.PI / 2, spread: 2 });
   flyCoins(f.x, f.y, 8);
   setTimeout(() => audio.buy(), 150);
@@ -420,43 +433,23 @@ function cashOut(f, total) {
 
 // "Upgrade & Yeet": the results card shows what the main button will buy.
 function refreshPlan() {
-  ui.panels.plan(autoBuyPlan(save));
-  const goal = autoBuyPlan(save).buys.length ? null : nextGoal(save);
+  const plan = nextPlan(save);
+  ui.panels.plan(plan);
+  const goal = plan.buys.length ? null : nextGoal(save);
   ui.panels.goalBar(goal ? { name: goal.name, cost: goal.cost, have: save.coins } : null);
 }
 
 // Buys everything the plan lists; returns how many upgrades it bought.
 function applyPlan() {
-  const p = autoBuyPlan(save);
+  const p = nextPlan(save);
   if (!p.buys.length) return 0;
+  stats.track('buy', p.lines.map((l) => l.id).join(','));
   persist(update(save, { coins: p.coins, upgrades: p.upgrades }));
   audio.buy();
   audio.medal();
   fx.flash('184,255,46', 0.35);
-  ui.toast(`Upgraded: <b>${p.lines.map((l) => `${l.line} Lv ${l.level + 1}`).join(', ')}</b>`);
+  S.upgraded = true; // confetti over Pip on the launch screen
   return p.buys.length;
-}
-
-// First flights: no results card. Coins, quests and records were already
-// counted in flightOver; show a short toast and go straight back to launching.
-function quickReturn() {
-  // Quests were already toasted mid-flight (liveChecks); medals were not.
-  const { payout: pay, medals, nudges: hooks } = S.result;
-  for (const m of medals) ui.toast(`Medal: <b>${m.name}</b> +${formatInt(m.reward)}`);
-  const free = save.flights === 1 && (save.upgrades.launcher || 0) === 0;
-  newReady();
-  ui.toast(`<b>+${formatInt(pay.total)}</b> coins! You have <b>${formatInt(save.coins)}</b>`);
-  if (free) freeUpgrade();
-  else for (const n of hooks) ui.toast(n);
-}
-
-// A gift after the very first flight: the next launch visibly goes farther.
-function freeUpgrade() {
-  persist(update(save, { upgrades: { ...save.upgrades, launcher: 1 } }));
-  audio.medal();
-  fx.flash('184,255,46', 0.3);
-  ui.banner('FREE UPGRADE!', `${upgradeById('launcher').levels[1].name}: launch way harder`, 2200);
-  ui.ready(save, { golden: S.golden, goldenOffer: canRewarded() && hasRocket() && save.flights >= 2 });
 }
 
 function resultsView() {
@@ -466,6 +459,7 @@ function resultsView() {
     ...l,
     rec: save.flights > 1 && ((l.id === 'altitude' && records.alt) || (l.id === 'distance' && records.dist) || (l.id === 'speed' && records.speed)),
   }));
+  if (S.goalCoins) lines.push({ label: 'Goals', detail: 'paid on the way', amount: S.goalCoins });
   if (pay.mult > 1) lines.push({ label: 'Piggy Bank', detail: `×${pay.mult.toFixed(2)}`, amount: pay.total - pay.subtotal });
   // At most MAX_EXTRAS labels, so the card fits small windows: rewards won
   // this flight first, then the best "one more flight" hook, then tomorrow's chest.
@@ -476,7 +470,7 @@ function resultsView() {
     ...missions.map((m) => ({ kind: 'mission', text: `Quest cleared: ${missionText(m)} +${formatInt(m.reward)}` })),
   ];
   // "You can buy X right now" is what the UPGRADE NOW button already says.
-  const planned = autoBuyPlan(save).buys.length > 0;
+  const planned = nextPlan(save).buys.length > 0;
   const hooks = S.result.nudges.filter((t) => !(planned && /right now/.test(t))).map((text) => ({ kind: 'nudge', text: `👉 ${text}` }));
   const chest = dailyStatus(save, dayKey());
   const tomorrow = chest.available ? [] : [{ kind: 'medal', text: `🎁 Tomorrow: Day ${chest.tomorrowDay} chest = +${formatInt(chest.tomorrow)} coins` }];
@@ -491,7 +485,7 @@ function resultsView() {
   // The "Next: ..." bar says the same as the Upgrade & Yeet chips; show one of them.
   const goal = planned ? null : nextGoal(save);
   return {
-    title, cause: CAUSES[summary.cause] || '', lines, total: pay.total, extras,
+    title, cause: CAUSES[summary.cause] || '', lines: lines.filter((l) => l.amount > 0), total: pay.total + S.goalCoins, extras,
     goal: goal ? { name: goal.name, cost: goal.cost, have: save.coins } : null,
     canDouble: canRewarded() && pay.total > 0 && !S.doubled,
     canWind: canRewarded() && !summary.moon && !f.rebounded && summary.cause !== 'quit',
@@ -504,8 +498,9 @@ function showResults() {
   ui.hud(false);
   ui.controls(false);
   ui.panels.results(resultsView(), { tick: (i) => audio.tick(i), done: () => audio.buy() });
-  ui.panels.plan(autoBuyPlan(save));
+  ui.panels.plan(nextPlan(save));
   ui.show('results');
+  stats.track('result', save.flights);
   ui.badge(affordableCount(save));
   const r = S.result;
   if (r.sixSeven) setTimeout(() => audio.sixSeven(), 700);
@@ -552,11 +547,13 @@ function closeBarn() {
   }
 }
 
-function pause() {
+// Losing the focus pauses the flight but is not reported to the portal: its
+// rules ask for gameplayStop only on real breaks (menus, pause button, ads).
+function pause({ focusLost = false } = {}) {
   if (S.mode !== 'flying') return;
   S.mode = 'paused';
   audio.silence();
-  Sdk.gameplayStop();
+  if (!focusLost) Sdk.gameplayStop();
   ui.show('pause');
 }
 
@@ -570,7 +567,7 @@ function resume() {
 
 // ---------- wiring ----------
 const ui = createUI({
-  onPause: pause,
+  onPause: () => pause(),
   onSound() {
     audio.unlock();
     const m = !audio.muted;
@@ -633,7 +630,7 @@ const ui = createUI({
     persist(addCoins(save, bonus));
     audio.buy();
     ui.toast(`<b>+${formatInt(bonus)}</b> coins. stonks.`);
-    ui.panels.skipCount(bonus * 2);
+    ui.panels.skipCount(bonus * 2 + S.goalCoins);
     refreshPlan();
     document.getElementById('btn-double').classList.add('hidden');
   },
@@ -694,16 +691,18 @@ window.addEventListener('keydown', () => { audio.unlock(); audio.startMusic(); }
 
 const AUTO_PAUSE = !(DEBUG && PARAMS.has('nopause'));
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && AUTO_PAUSE) pause();
+  if (document.hidden && AUTO_PAUSE) pause({ focusLost: true });
+  if (document.hidden) stats.end();
 });
 // ?debug&nopause keeps flights running when the window loses focus (automated screenshots).
-if (AUTO_PAUSE) window.addEventListener('blur', () => pause());
+if (AUTO_PAUSE) window.addEventListener('blur', () => pause({ focusLost: true }));
 window.addEventListener('resize', () => renderer.resize());
 
 // ---------- loop ----------
 let last = performance.now();
 function tick(realDt) {
   S.realDt = realDt;
+  if (!document.hidden) stats.tick(realDt);
   const dt = realDt * fx.timeScale() * (S.mode === 'flying' ? S.coachScale : 1);
   if (S.mode !== 'paused') S.t += dt;
   S.squash *= Math.max(0, 1 - dt * 8);
@@ -725,8 +724,6 @@ function tick(realDt) {
         S.mode = 'moon';
         ui.hud(false);
         ui.show('moonwin');
-      } else if (S.quick) {
-        quickReturn();
       } else {
         showResults();
       }
@@ -735,7 +732,7 @@ function tick(realDt) {
   if (S.mode !== 'paused') fx.update(dt);
 
   updateCamera(S.cam, renderer.view.W, renderer.view.H, dt, {
-    mode: S.mode === 'ready' ? 'ready' : 'flight', pig: S.flight, groundAt: S.world.terrain.height,
+    mode: S.mode === 'ready' ? 'ready' : 'flight', pig: S.flight, groundAt: S.world.terrain.height, tier: save.upgrades.launcher || 0,
   });
 }
 
@@ -767,7 +764,10 @@ function runFrame(dt) {
     badFrames = 0;
   } catch (err) {
     badFrames += 1;
-    if (badFrames === 1) console.error('[loop] frame failed', err);
+    if (badFrames === 1) {
+      console.error('[loop] frame failed', err);
+      stats.error(`loop: ${err.message}`);
+    }
     if (badFrames >= MAX_BAD_FRAMES) recoverFromErrors();
   }
 }
@@ -798,6 +798,7 @@ async function boot() {
   }
   ui.booted();
   newReady();
+  stats.start({ mobile: matchMedia('(pointer: coarse)').matches, lang: navigator.language, goal: save.goal, returning: save.flights > 0 });
   if (DEBUG) exposeDebug();
   requestAnimationFrame(loop);
 }
@@ -811,7 +812,8 @@ async function loadGame() {
   Sdk.onSettings((settings) => {
     if (settings && typeof settings.muteAudio === 'boolean') audio.setMuted(settings.muteAudio || save.muted);
   });
-  S.username = await Sdk.username();
+  // Only shown on the records screen: never keep the player waiting for it.
+  Sdk.username().then((name) => { S.username = name; }).catch(() => {});
 }
 
 function exposeDebug() {

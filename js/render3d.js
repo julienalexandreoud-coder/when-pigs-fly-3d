@@ -3,7 +3,7 @@
 // The simulation stays 2D (x right, y up); the flight plane is z = 0 and the
 // camera looks at it from a slight angle so the world has depth.
 
-import { THREE, WORLD_TIME, addOutlines } from './three/kit.js';
+import { THREE, WORLD_TIME } from './three/kit.js';
 import { PIG_R, HILL, scaleAt, clamp, lerp, formatDistance } from './config.js';
 import { createSky } from './three/sky3d.js';
 import { createGround } from './three/ground3d.js';
@@ -12,6 +12,7 @@ import { createObjects } from './three/objects3d.js';
 import { createFx3d } from './three/fx3d.js';
 import { createPig } from './three/pig3d.js';
 import { createMoonScene } from './three/moon3d.js';
+import { initIcons } from './three/icons3d.js';
 import { GRASS_DENSITY } from './three/grass3d.js';
 
 const FOV = 42;
@@ -19,17 +20,20 @@ const MIN_PIG_PX = 26;
 const YAW_READY = -0.22;
 const YAW_FLIGHT = 0.26;
 const TAN = Math.tan(((FOV / 2) * Math.PI) / 180);
-const OUTLINE_OK = (o) => !o.material.transparent && !(o.material.isMeshBasicMaterial) && !o.userData.noOutline;
 
-// Phones and tablets: no MSAA, smaller shadow map, lower starting quality.
+// Pip is drawn bigger than his hit circle: he is the star of the picture.
+const HERO = 1.3;
+// Phones and tablets: smaller shadow map, lower starting quality.
 const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const OVERLAY_DPR = TOUCH ? 1.5 : 2;
 
 export function createRenderer(canvas) {
   const view = { W: 800, H: 600, dpr: 1 };
-  const gl = new THREE.WebGLRenderer({ canvas, antialias: !TOUCH, powerPreference: 'high-performance' });
+  const gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   gl.shadowMap.enabled = true;
   gl.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  initIcons(gl);
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog('#dff4ff', 200, 1600);
@@ -166,7 +170,7 @@ export function createRenderer(canvas) {
       g.arc(cx, cy, r.max * k, 0, Math.PI * 2);
       g.stroke();
     }
-    s.fx.drawTexts(g, (x, y) => toScreen(x, y));
+    s.fx.drawTexts(g, (x, y) => toScreen(x, y), W);
     if (s.bestAlt >= 40 && s.mode === 'flying') {
       const [, sy] = toScreen(s.cam.x - (W / s.cam.z) * 0.4, s.bestAlt);
       if (sy > 30 && sy < H - 30) {
@@ -183,13 +187,14 @@ export function createRenderer(canvas) {
   }
 
   // ---------- adaptive quality ----------
+  // Shadows and grass go first: a coarse picture is what players notice most.
   const perf = { level: TOUCH ? 2 : 0, ema: 16, slowFor: 0, lastNow: performance.now() };
   const LEVELS = [
     { ratio: 2, grass: 1, shadows: true },
-    { ratio: 1.25, grass: 0.6, shadows: true },
-    { ratio: 1, grass: 0.3, shadows: false },
-    { ratio: 0.8, grass: 0, shadows: false },
-    { ratio: 0.6, grass: 0, shadows: false },
+    { ratio: 1.5, grass: 0.6, shadows: true },
+    { ratio: 1.5, grass: 0.3, shadows: false },
+    { ratio: 1.15, grass: 0, shadows: false },
+    { ratio: 0.85, grass: 0, shadows: false },
   ];
   // Launch-screen probe: the first frames decide how slow the device is, so a
   // weak phone drops to a light level before the first flight, not during it.
@@ -317,17 +322,16 @@ export function createRenderer(canvas) {
     if (f && !ready) {
       pig.root.position.set(f.x, f.y, 0);
       pig.root.rotation.set(0, 0, f.angle);
-      pig.root.scale.setScalar(Math.max(pr, minScale * PIG_R));
+      pig.root.scale.setScalar(Math.max(pr, minScale * PIG_R) * HERO);
     } else {
       pig.root.position.copy(seat);
       pig.root.rotation.set(0, 0, 0.66);
-      pig.root.scale.setScalar(PIG_R);
+      pig.root.scale.setScalar(PIG_R * HERO);
     }
     pig.update({
       skin: s.skin, tiers: s.tiers, face: s.face, boosting: s.boosting, flapping: s.flapping, t: s.t, squash: s.squash,
       flap: s.mode === 'flying' ? 1 : 0.3,
     });
-    addOutlines(pig.root, OUTLINE_OK);
     // Crash ending: Pip bursts into cartoon pieces; any new flight (or a
     // Second Wind rebound) puts the pig back together.
     const crashed = f && !ready && f.done && !f.moon && f.cause !== 'quit';

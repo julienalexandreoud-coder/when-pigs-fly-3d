@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process';
 import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { flatten, seconds } from './flat-mp4.mjs';
 
 const [W, H] = [Number(process.argv[2] || 1280), Number(process.argv[3] || 720)];
 const OUT = process.argv[4] || 'videos/preview.mp4';
@@ -62,8 +63,18 @@ try {
   const script = `(async () => {
     const mime = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.42E01F', 'video/mp4'].find((m) => MediaRecorder.isTypeSupported(m));
     if (!mime) return { error: 'MP4 recording not supported' };
-    // Mid-game gear: a real-looking flight through several sky layers.
-    wpf.tiers({ launcher: 5, wings: 4, rocket: 4, tank: 5, helmet: 2, belly: 2, magnet: 2 });
+    // Three flights that tell the story: slingshot, first rocket, space.
+    const GEAR = [
+      { launcher: 0, wings: 0, rocket: 0, tank: 0, helmet: 0, belly: 0, magnet: 2 },
+      { launcher: 3, wings: 3, rocket: 3, tank: 4, helmet: 2, belly: 2, magnet: 2 },
+      { launcher: 7, wings: 6, rocket: 6, tank: 6, helmet: 4, belly: 4, magnet: 3 },
+    ];
+    const LENGTHS = [0.27, 0.33, 0.4].map((k) => k * ${SECONDS * 1000});
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    wpf.set({ flights: 9, daily: { ...wpf.save.daily } });
+    document.getElementById('btn-daily').click();
+    wpf.tiers(GEAR[0]);
+    await wait(900);
     document.querySelectorAll('#ready .ready-top, #ready .missions, #ready .ready-side').forEach((e) => { e.style.visibility = 'hidden'; });
     const gl = document.getElementById('game');
     const fxo = document.getElementById('fx-overlay');
@@ -71,31 +82,49 @@ try {
     out.width = ${W}; out.height = ${H};
     const g = out.getContext('2d');
     let live = true;
+    let white = 0;
+    const fade = async (to) => {
+      const from = white;
+      for (let k = 1; k <= 6; k++) { white = from + (to - from) * (k / 6); await new Promise(requestAnimationFrame); }
+    };
     (function draw() {
       if (!live) return;
       g.drawImage(gl, 0, 0, ${W}, ${H});
       g.drawImage(fxo, 0, 0, ${W}, ${H});
+      if (white > 0) { g.fillStyle = 'rgba(255,255,255,' + white + ')'; g.fillRect(0, 0, ${W}, ${H}); }
       requestAnimationFrame(draw);
     })();
-    const rec = new MediaRecorder(out.captureStream(30), { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+    const rec = new MediaRecorder(out.captureStream(30), { mimeType: mime, videoBitsPerSecond: 4_600_000 });
     const chunks = [];
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     const done = new Promise((r) => { rec.onstop = r; });
     rec.start(500);
-    await new Promise((r) => setTimeout(r, 1200));
-    wpf.launch();
-    wpf.autoplay(true);
-    // Relaunch straight away whenever a flight ends, so the video is all action.
     const shots = [];
-    const snap = (sec) => setTimeout(() => shots.push(out.toDataURL('image/jpeg', 0.7)), sec * 1000 - 1200);
-    [3, 9, 15].forEach(snap);
-    const again = setInterval(() => {
-      const m = wpf.state.mode;
-      if (m === 'results' || m === 'moon') { wpf.tiers({}); wpf.launch(); wpf.autoplay(true); }
-    }, 200);
-    await new Promise((r) => setTimeout(r, ${SECONDS * 1000 - 1200}));
+    const snap = () => shots.push(out.toDataURL('image/jpeg', 0.7));
+    // Seconds of each flight to jump over (off the record), so the last clips
+    // show the high sky and space.
+    const SKIP = [0, 0, 30];
+    for (let i = 0; i < GEAR.length; i++) {
+      if (i) {
+        // White flash over the cut (pausing the recorder breaks the file length).
+        await fade(1);
+        wpf.tiers(GEAR[i]);
+        if (SKIP[i]) { wpf.launch(); wpf.autoplay(true); wpf.step(SKIP[i]); }
+        await wait(120);
+        await fade(0);
+      }
+      let left = LENGTHS[i];
+      if (!SKIP[i]) {
+        await wait(700); // a glance at the launcher, then off
+        left -= 700;
+        wpf.launch();
+        wpf.autoplay(true);
+      }
+      await wait(left * 0.6);
+      snap();
+      await wait(left * 0.4);
+    }
     rec.stop();
-    clearInterval(again);
     live = false;
     await done;
     const blob = new Blob(chunks, { type: mime });
@@ -107,9 +136,10 @@ try {
   const { result, exceptionDetails } = await send('Runtime.evaluate', { expression: script, awaitPromise: true, returnByValue: true, timeout: (SECONDS + 30) * 1000 });
   if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
   if (result.value.error) throw new Error(result.value.error);
-  writeFileSync(OUT, Buffer.from(result.value.data, 'base64'));
+  const video = flatten(Buffer.from(result.value.data, 'base64'));
+  writeFileSync(OUT, video);
   result.value.shots.forEach((d, i) => writeFileSync(OUT.replace(/\.mp4$/, `-frame${i + 1}.jpg`), Buffer.from(d.split(',')[1], 'base64')));
-  console.log(`${OUT}: ${result.value.mime}, ${(result.value.bytes / 1e6).toFixed(2)} MB, max altitude ${result.value.alt} m`);
+  console.log(`${OUT}: ${result.value.mime}, ${(video.length / 1e6).toFixed(2)} MB, ${seconds(video).toFixed(1)} s, max altitude ${result.value.alt} m`);
 } finally {
   ws.close();
   edge.kill();

@@ -1,7 +1,7 @@
 // 3D models for the world's sky objects. Models are built once per type
 // (unit size), pooled, and placed each frame from world.query results.
 
-import { THREE, Builder, G, mat, toon, glow, starGeometry, boltGeometry, hash01, gradientMap, addOutlines } from './kit.js';
+import { THREE, Builder, G, mat, toon, glow, starGeometry, boltGeometry, hash01, gradientMap } from './kit.js';
 
 const LIVERIES = [['#f8f9fa', '#1d3557'], ['#f8f9fa', '#e63946'], ['#ffd166', '#2a9d8f']];
 const shared = (g) => { g.userData.shared = true; return g; };
@@ -13,7 +13,6 @@ function geo(key, make) {
   return GEO[key];
 }
 
-const coinMat = new THREE.MeshToonMaterial({ color: '#ffd23f', emissive: new THREE.Color('#c77c00'), emissiveIntensity: 0.45, gradientMap: gradientMap() });
 const starMat = new THREE.MeshToonMaterial({ color: '#fff06a', emissive: new THREE.Color('#ffb703'), emissiveIntensity: 0.7, gradientMap: gradientMap() });
 const vcMat = vc();
 
@@ -25,7 +24,33 @@ function coinGeo() {
   return b.build();
 }
 
-const OUTLINED = new Set(['gift', 'balloon', 'wballoon', 'goose', 'hotair', 'plane', 'ufo', 'fuel', 'satellite']);
+
+// Rising air: soft streaks that fade out at every edge.
+let draftMat = null;
+function draftMaterial() {
+  if (draftMat) return draftMat;
+  draftMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: { t: { value: 0 }, tall: { value: 6 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec2 vUv; uniform float t; uniform float tall;
+      float hash(float n){ return fract(sin(n * 91.7) * 4375.5); }
+      void main(){
+        float x = vUv.x * 2.0 - 1.0;
+        float side = smoothstep(1.0, 0.25, abs(x));
+        float ends = smoothstep(0.0, 0.12, vUv.y) * smoothstep(1.0, 0.6, vUv.y);
+        float lane = (vUv.x + 0.02 * sin(vUv.y * tall * 2.0 + t * 2.0)) * 9.0;
+        float id = floor(lane);
+        float across = smoothstep(0.5, 0.05, abs(fract(lane) - 0.5));
+        float run = fract(vUv.y * tall * 0.22 - t * (0.7 + hash(id) * 0.6) + hash(id + 3.0));
+        float streak = across * smoothstep(0.0, 0.7, run) * smoothstep(1.0, 0.85, run);
+        gl_FragColor = vec4(1.0, 1.0, 1.0, side * ends * (0.1 + 0.5 * streak));
+      }`,
+  });
+  return draftMat;
+}
 
 const MAKERS = {
   // Lucky gift box: pink box, gold ribbon and a bow.
@@ -242,18 +267,9 @@ const MAKERS = {
   },
   updraft() {
     const grp = new THREE.Group();
-    const col = new THREE.Mesh(geo('draft', () => new THREE.CylinderGeometry(1, 1, 1, 20, 1, true)), glow('#bde0fe', 0.16, false));
-    col.material = new THREE.MeshBasicMaterial({ color: '#dff4ff', transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide });
+    const col = new THREE.Mesh(geo('draft', () => new THREE.PlaneGeometry(2, 1)), draftMaterial());
     grp.add(col);
-    const rings = [];
-    for (let k = 0; k < 6; k++) {
-      const r = new THREE.Mesh(geo('draftRing', () => new THREE.TorusGeometry(1, 0.04, 4, 20)), glow('#ffffff', 0.5));
-      r.rotation.x = Math.PI / 2;
-      grp.add(r);
-      rings.push(r);
-    }
     grp.userData.col = col;
-    grp.userData.rings = rings;
     return grp;
   },
   jetstream() {
@@ -360,13 +376,9 @@ function place(m, o, t, ctx) {
       const h = o.y1 - o.y0;
       const w = (o.x1 - o.x0) / 2;
       u.col.position.set(o.x, o.y0 + h / 2, 0);
-      u.col.scale.set(w, h, w);
-      u.rings.forEach((r, k) => {
-        const f = ((t * 0.25 + k / u.rings.length) % 1);
-        r.position.set(o.x, o.y0 + f * h, 0);
-        r.scale.setScalar(w * (0.6 + f * 0.4));
-        r.material = glow('#ffffff', 0.5 * Math.sin(f * Math.PI));
-      });
+      u.col.scale.set(w * 1.35, h, 1);
+      u.col.material.uniforms.t.value = t;
+      u.col.material.uniforms.tall.value = h / w;
       break;
     }
     case 'jetstream': {
@@ -398,7 +410,6 @@ export function createObjects(scene) {
     if (!make) return null;
     const m = make();
     m.traverse((c) => { if (c.isMesh) c.castShadow = type !== 'updraft' && type !== 'jetstream'; });
-    if (OUTLINED.has(type)) addOutlines(m, (o) => !o.material.transparent && !o.material.isMeshBasicMaterial);
     return m;
   }
 

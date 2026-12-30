@@ -1,0 +1,250 @@
+/* Layout and look of the launch screen, the flight HUD and the callouts.
+   Loaded last. One rule above all: nothing covers Pip. Text and buttons live
+   in the top strip, the left column and the bottom strip. */
+
+:root {
+  --hud: rgba(255, 246, 236, 0.94);
+  --hud-line: 3px solid var(--plum);
+  --edge: max(10px, env(safe-area-inset-left));
+  --bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+/* ---------- start-up picture ---------- */
+.boot {
+  background: linear-gradient(#58b7f5, #c9efff 62%, #7fd35a 62%, #5fb944);
+  gap: 18px; color: #fff; font-size: clamp(44px, 9vw, 84px); -webkit-text-stroke: 6px var(--plum); text-shadow: 0 6px 0 var(--plum);
+}
+.boot p { transform: none; letter-spacing: 2px; }
+.boot-bar { width: min(56vw, 280px); height: 20px; border: 4px solid var(--plum); border-radius: 12px; background: #fff; overflow: hidden; }
+.boot-bar i { display: block; height: 100%; width: 40%; border-radius: 8px; background: var(--hot); animation: boot-run 0.9s ease-in-out infinite alternate; }
+@keyframes boot-run { from { transform: translateX(-10%); } to { transform: translateX(160%); } }
+
+/* ---------- launch screen ---------- */
+.ready .logo, .ready:not(.first) .logo { margin: 0; line-height: 1; font-size: clamp(48px, 7.4vw, 92px); }
+.ready-top { width: auto; left: 0; right: 0; transform: none; top: max(12px, env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+.moon-goal, .ready:not(.first) .moon-goal {
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 14px; width: min(46vw, 430px); margin: 0; padding: 8px 24px 8px 14px;
+  background: var(--hud); color: var(--plum); border: var(--hud-line); border-radius: 16px; box-shadow: 0 4px 0 rgba(59, 39, 71, 0.35); transform: none;
+}
+.mg-label, .ready:not(.first) .mg-label { font-size: 20px; color: var(--plum); line-height: 1; }
+.mg-text, .ready:not(.first) .mg-text { display: block; grid-column: 1 / -1; font-size: 13px; color: #6f5a7b; }
+.mg-track { height: 14px; border: 2.5px solid var(--plum); background: #fff; }
+.mg-pig { background: #ffa9bf; border-color: var(--plum); }
+.mg-moon { border-color: var(--plum); box-shadow: none; right: -14px; }
+
+.ready:not(.first) .ready-stats { display: inline-flex; margin: 0; }
+.ready:not(.first) .ready-stats > div { background: var(--hud); color: var(--plum); border: var(--hud-line); border-radius: 30px; box-shadow: 0 4px 0 rgba(59, 39, 71, 0.35); transform: none; padding: 5px 16px 3px; }
+
+/* Timing bar and launch button: one block at the bottom edge. */
+.meter-wrap { bottom: var(--bottom); gap: 8px; width: min(380px, 86vw); }
+.ready .meter { order: 1; height: 28px; border: 3px solid var(--plum); border-radius: 14px; box-shadow: 0 4px 0 rgba(59, 39, 71, 0.35); transform: none; }
+.ready .launch-btn, .ready.first .launch-btn {
+  order: 2; display: block; width: 100%; min-height: 62px; padding: 8px 20px 4px; font-size: 38px; line-height: 1;
+  color: #fff; background: var(--go); border: 4px solid var(--plum); border-radius: 20px; box-shadow: 0 6px 0 var(--go-d), 0 6px 0 3px var(--plum);
+  -webkit-text-stroke: 5px var(--plum); paint-order: stroke fill; transform: none; animation: none;
+}
+.ready.first .launch-btn { animation: breathe 1s ease-in-out infinite; }
+.ready .launch-btn:hover, .ready.first .launch-btn:hover { background: #74e27f; transform: translateY(-2px); }
+.ready .launch-btn:active { transform: translateY(4px); }
+.ready.first.idle .launch-btn { background: #ffcf33; box-shadow: 0 6px 0 #d99a00, 0 6px 0 3px var(--plum), 0 0 0 12px rgba(255, 255, 255, 0.55); animation: breathe 0.55s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.045); } }
+.meter .zone { font-size: 15px; color: rgba(59, 39, 71, 0.75); }
+.meter .zone.weak { background: #ffb3a8; }
+.meter .zone.weak::after { content: 'LOW'; }
+.meter .zone.good { background: #ffe07a; }
+.meter .zone.good::after { content: 'GOOD'; }
+.meter .zone.perfect { background: var(--go); }
+.needle { border-color: var(--plum); box-shadow: none; }
+.ready .tap, .ready.first .tap { display: none; }
+.ready.first .tap-hand { bottom: 2px; left: 100%; font-size: 52px; filter: drop-shadow(0 3px 0 rgba(59, 39, 71, 0.5)); animation: point 0.8s ease-in-out infinite; }
+@keyframes point { 0%, 100% { transform: translateX(26px) rotate(-90deg); } 50% { transform: translateX(8px) rotate(-90deg); } }
+
+/* Buttons beside the launcher (from the third visit on). */
+.ready .ready-side, .ready:not(.first) .ready-side { right: 16px; width: 196px; gap: 14px; }
+.ready-side .btn, .golden-on {
+  transform: none; border: 3px solid var(--plum); border-radius: 14px; box-shadow: 0 5px 0 var(--plum); color: var(--plum); background: var(--hud);
+}
+.ready-side .btn:hover { transform: translateY(-2px); }
+.ready-side .btn.primary { background: var(--rose); color: #fff; -webkit-text-stroke: 4px var(--plum); paint-order: stroke fill; font-size: 28px; }
+.ready-side .btn.ad { background: #9b7bff; color: #fff; }
+.badge { border: 2.5px solid var(--plum); animation: none; -webkit-text-stroke: 0; }
+.missions { left: var(--edge); }
+.missions h4 { color: #fff; -webkit-text-stroke: 4px var(--plum); transform: none; }
+.mission, .mission:nth-of-type(2), .mission:nth-of-type(3) { background: var(--hud); border: var(--hud-line); border-radius: 12px; box-shadow: 0 4px 0 rgba(59, 39, 71, 0.35); transform: none; margin-left: 0; }
+.mission::before { display: none; }
+
+/* Wide windows: logo in the free top-left corner, the goal centred. */
+@media (orientation: landscape) {
+  .ready .logo { position: absolute; left: clamp(26px, 4.4vw, 60px); top: 4px; }
+  .moon-goal { margin-left: 0; }
+}
+
+/* ---------- flight HUD ---------- */
+.hud-panel, .hud-tr .icon, .hud-tc .coin-pill {
+  background: var(--hud); color: var(--plum); border: var(--hud-line); border-radius: 14px; box-shadow: 0 3px 0 rgba(59, 39, 71, 0.35);
+}
+.hud-tl { width: 178px; }
+.hud-stats { display: flex; align-items: baseline; gap: 12px; padding: 6px 12px 4px; }
+.hud-stats .alt { font-size: 26px; }
+.hud-stats .dist { font-size: 18px; color: #7a6585; }
+.hud-stats .alt, .hud-stats .dist { white-space: nowrap; }
+.hud-stats .spd { display: none; }
+.hud-stats i { color: var(--hot); margin-right: 3px; }
+.goal-chip small { color: var(--hot-d); }
+.goal-chip .gbar { border: 2px solid var(--plum); background: #fff; height: 10px; }
+.goal-chip .gbar i { background: var(--go); }
+.goal-chip.done { background: #d9f8d6; }
+.hud-tr .icon svg { fill: var(--plum); stroke: var(--plum); }
+.hud-tc .coin-pill { border-radius: 30px; }
+.moon-cap, .moonbar .track, .moonbar .pig, .moonbar .best { border-color: var(--plum); box-shadow: none; }
+.moonbar { right: 16px; }
+.fuel { transform: none; }
+.fuel-label { color: #fff; -webkit-text-stroke: 4px var(--plum); }
+.fuel-track { height: 18px; width: min(34vw, 210px); border: 3px solid var(--plum); border-radius: 12px; background: rgba(255, 255, 255, 0.75); box-shadow: none; }
+.fuel-fill { background: linear-gradient(#ffb84d, var(--orange)); border-radius: 8px; }
+
+.controls, .controls.compact { left: 50%; bottom: var(--bottom); transform: translateX(-50%); width: max-content; max-width: 60vw; }
+.controls span, .controls.compact span { background: var(--hud); color: var(--plum); border: 2px solid var(--plum); border-radius: 12px; font-size: 14px; padding: 5px 12px 4px; }
+.controls span b, .controls.compact span b, .how span b { color: var(--hot-d); font-size: 16px; }
+.controls kbd, .how kbd { background: #fff; color: var(--plum); border-color: var(--plum); box-shadow: 0 2px 0 var(--plum); }
+.how span { background: #fff; color: var(--plum); border: 2px solid var(--line); }
+
+/* ---------- callouts: top strip, one at a time ---------- */
+.coach {
+  top: 74px; transform: translateX(-50%); display: grid; grid-template-columns: auto auto; align-items: center; justify-items: start; gap: 0 14px;
+  padding: 8px 22px 8px 14px; background: var(--hud); border: 4px solid var(--plum); border-radius: 20px; box-shadow: 0 5px 0 rgba(59, 39, 71, 0.4);
+}
+.coach.hidden { display: none; }
+.coach-hand { grid-row: 1 / span 2; font-size: 44px; filter: none; animation: coach-press 0.9s ease-in-out infinite; }
+@keyframes coach-press { 0%, 100% { transform: translateY(-5px); } 45% { transform: translateY(4px) scale(0.88); } }
+.coach b { font-size: clamp(28px, 4.4vw, 42px); color: var(--hot); -webkit-text-stroke: 0; text-shadow: none; animation: none; text-align: left; }
+.coach small { background: none; color: var(--plum); font-size: 15px; padding: 0; box-shadow: none; text-align: left; }
+body.coaching::after { background: radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(59, 39, 71, 0.28) 100%); }
+
+.banner { top: 72px; }
+.banner.show { transform: translate(-50%, 0) scale(1) rotate(-2deg); }
+.banner b { margin: 0; font-size: clamp(32px, 5.4vw, 60px); -webkit-text-stroke: 7px var(--plum); text-shadow: 0 5px 0 var(--plum); }
+.banner small { background: var(--hud); color: var(--plum); border: var(--hud-line); border-radius: 12px; font-size: 17px; letter-spacing: 1px; transform: none; box-shadow: none; padding: 3px 12px 1px; }
+.banner { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.banner b { order: 1; }
+.banner small { order: 2; }
+
+.six-seven { top: 128px; left: 72%; }
+.six-seven b { font-size: clamp(46px, 7vw, 76px); -webkit-text-stroke: 8px var(--plum); text-shadow: 0 5px 0 var(--plum); }
+.six-seven .hand { font-size: clamp(32px, 5vw, 52px); filter: none; }
+.six-seven .what { background: var(--hud); color: var(--plum); border: 2px solid var(--plum); border-radius: 10px; font-size: 16px; bottom: -22px; }
+
+.toasts { left: var(--edge); bottom: calc(var(--bottom) + 38px); transform: none; align-items: flex-start; }
+.toast, .toast:nth-child(even) { --r: 0deg; background: var(--hud); color: var(--plum); border: var(--hud-line); border-radius: 12px; box-shadow: 0 3px 0 rgba(59, 39, 71, 0.35); font-size: 14px; padding: 6px 12px 4px; white-space: normal; max-width: min(300px, 60vw); }
+
+.hint { top: auto; bottom: calc(var(--bottom) + 44px); background: var(--hud); color: var(--plum); border: var(--hud-line); border-radius: 14px; box-shadow: 0 4px 0 rgba(59, 39, 71, 0.35); font-size: 18px; padding: 7px 16px 5px; transform: translateX(-50%); animation: none; }
+
+body:has(.hint:not(.hidden)) .controls { visibility: hidden; } /* one line of help at a time */
+
+/* ---------- results card: next upgrades with their pictures ---------- */
+.modal .plan { padding: 8px 10px 10px; }
+.plan small { display: flex; justify-content: center; align-items: center; gap: 4px; }
+.plan small .coin-icon { width: 15px; height: 15px; margin: 0 0 0 8px; }
+.chips { gap: 8px; }
+.modal .chip { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 14px; padding: 4px 8px; min-width: 84px; font-size: 13px; }
+.chip canvas { width: 56px; height: 56px; border-radius: 10px; background: #e9f7ff; }
+.modal .chip { flex: 0 1 104px; min-width: 0; white-space: normal; text-align: center; line-height: 1.1; }
+.chips { flex-wrap: nowrap; }
+.modal .chip.more { justify-content: center; min-width: 0; color: #7a6585; }
+
+/* The offer comes right under the total, before medals and hints. */
+#results .res-title, #results h2 { justify-self: center; }
+#results .card > * { order: 3; }
+#results .card > h2, #results .card > .cause, #results .card > .lines, #results .card > .total { order: 1; }
+#results .card > .plan { order: 2; }
+#results .card > .row.foot { order: 4; }
+.modal .extra .pill, .modal .extra .pill.nudge { animation: none; font-weight: 400; font-size: 14px; padding: 5px 12px 4px; }
+
+/* ---------- moon win ---------- */
+.moon-card { background: var(--cream); color: var(--plum); border: 6px solid var(--rose); outline: 3px solid var(--plum); box-shadow: none; transform: none; }
+.moon-card h2 { -webkit-text-stroke: 6px var(--plum); text-shadow: 0 5px 0 var(--plum); font-size: clamp(38px, 7vw, 64px); }
+
+/* ---------- short windows (portal frame, phone sideways) ---------- */
+@media (max-height: 520px) and (orientation: landscape) {
+  .ready .logo, .ready:not(.first) .logo { font-size: clamp(40px, 6.4vw, 66px); }
+  .ready .launch-btn, .ready.first .launch-btn { min-height: 52px; font-size: 32px; border-radius: 16px; }
+  .meter-wrap { width: min(330px, 42vw); }
+  .ready .meter { height: 25px; }
+  .ready:not(.first) .ready-side { bottom: 16px; top: auto; transform: none; width: 168px; gap: 10px; }
+  .coach { top: 62px; padding: 5px 16px 5px 10px; }
+  .coach-hand { font-size: 34px; }
+  .banner { top: 60px; }
+  .hud-tl { width: 160px; gap: 6px; }
+  .hud-stats .alt { font-size: 22px; }
+  .hud-stats .dist { font-size: 16px; }
+  .ready:not(.first) .ready-top { flex-direction: row; justify-content: center; }
+  .fuel-track { width: 128px; }
+  .fuel-label { font-size: 17px; }
+  .toasts { bottom: calc(var(--bottom) + 34px); }
+  .six-seven { top: 104px; left: 74%; }
+  .six-seven b { font-size: 44px; }
+  .six-seven .hand { font-size: 30px; }
+  .chip canvas { width: 44px; height: 44px; }
+  .modal .chip { font-size: 12px; padding: 3px 5px; }
+  #results .card {
+    grid-template-columns: 1.1fr 1fr; padding: 10px 14px 12px; align-items: start; row-gap: 6px; grid-template-rows: auto auto auto 1fr auto;
+    grid-template-areas: "title title" "lines plan" "lines goal" "total extra" "total actions" "foot foot";
+  }
+  #results .card h2 { font-size: 24px; padding: 4px 20px 1px; }
+  #results .plan { grid-area: plan; padding: 6px 8px; }
+  #results .plan small { margin-bottom: 4px; }
+  #results .extra .pill { font-size: 12px; padding: 3px 10px 2px; }
+  #results .row.foot { margin: 0 -14px -12px; }
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  .moon-goal, .ready:not(.first) .moon-goal { padding: 5px 22px 5px 12px; }
+  .mg-label, .ready:not(.first) .mg-label { font-size: 16px; }
+  .mg-text, .ready:not(.first) .mg-text { display: none; }
+  #results .card { row-gap: 4px; padding-top: 6px; }
+  #results .lines li { padding: 2px 7px 1px; }
+  #results .btn.yeet { min-height: 42px; }
+}
+
+/* ---------- phones held upright ---------- */
+@media (orientation: portrait) and (max-width: 700px) {
+  .ready .logo, .ready:not(.first) .logo { font-size: clamp(64px, 20vw, 96px); }
+  .moon-goal, .ready:not(.first) .moon-goal { width: min(88vw, 400px); }
+  .ready.first .tap-hand { left: 50%; bottom: 100%; animation-name: point-down; }
+  .ready:not(.first) .ready-side { bottom: calc(var(--bottom) + 132px); right: 50%; transform: translateX(50%); width: min(80vw, 320px); }
+  .ready:not(.first).quests-open .missions { bottom: calc(var(--bottom) + 252px); }
+  .hud-tl { width: 158px; }
+  .hud-stats { gap: 8px; padding: 6px 9px 4px; }
+  .hud-stats .alt { font-size: 21px; }
+  .hud-stats .dist { font-size: 16px; }
+  .hud-tc { right: 10px; }
+  .hud-tr .icon { width: 44px; height: 44px; }
+  .controls, .controls.compact { bottom: calc(var(--bottom) + 34px); max-width: 92vw; }
+  .toasts { bottom: calc(var(--bottom) + 78px); }
+  .coach { top: 176px; width: max-content; max-width: 92vw; }
+  .banner { top: 168px; }
+  .six-seven { top: 220px; left: 46%; }
+}
+@keyframes point-down { 0%, 100% { transform: translate(-50%, -20px) rotate(180deg); } 50% { transform: translate(-50%, -4px) rotate(180deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .launch-btn, .tap-hand, .coach-hand, .btn { animation: none !important; }
+}
+
+/* ---------- small repairs ---------- */
+.skin.locked canvas { filter: grayscale(1) brightness(0.72); }
+.modal .best-grid div, .modal .best-grid div:nth-child(2), .modal .best-grid div:nth-child(3), .modal .medal { background: #fff; border: 2px solid var(--line); border-radius: 14px; box-shadow: none; }
+.modal .medal.got { background: #fff8dc; }
+.daily-row .d { border: 2px solid var(--line); border-radius: 12px; }
+.daily-row .d.done { background: #e9fbe7; }
+.daily-row .d.today { background: #ffe07a; border-color: var(--plum); box-shadow: none; transform: scale(1.08); animation: none; }
+@media (orientation: portrait) and (max-width: 700px) {
+  .missions { left: 50%; }
+  body:has(#ready:not(.hidden)) .toasts { bottom: calc(var(--bottom) + 262px); }
+}
+
+/* Long numbers (10.2 km) widen the panel instead of running out of it. */
+.hud-tl, .hud-tl .hud-stats { width: max-content; }
+.hud-tl { min-width: 158px; align-items: flex-start; }
+.hud-tl .hud-stats { min-width: 100%; }
+.hud-tl .goal-chip { width: 160px; }

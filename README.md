@@ -22,7 +22,7 @@ msedge --headless=new --hide-scrollbars --window-size=1920,1080 --use-angle=d3d1
 - Rules (pure, tested): `js/config.js` constants and sky layers, `js/physics.js` + `js/collide.js` flight model,
   `js/world.js` + `js/terrain.js` seeded sky and ground, `js/upgrades.js` gear and skins, `js/economy.js` payout and medals,
   `js/missions.js`, `js/launch.js` power meter, `js/save.js` validated immutable save
-- Presentation: `js/render.js`, `js/camera.js`, `js/fx.js`, `js/juice.js`, `js/art/*` (pig, farm, sky objects, scenery, icons),
+- Presentation: `js/render.js`, `js/camera.js`, `js/fx.js`, `js/juice.js`, `js/three/*` (pig, farm, sky objects, scenery, shop pictures),
   `js/audio.js` (WebAudio synth), `js/ui.js` + `js/panels.js` (DOM screens), `js/input.js`
 - Glue: `js/main.js` (state machine and loop), `js/sdk.js` (CrazyGames SDK wrapper), `js/bot.js` (balance bot / autoplay)
 - Tools: `tools/balance-sim.mjs`, `tools/cover3d.html`, `tools/serve.mjs`, `tools/pack.ps1`

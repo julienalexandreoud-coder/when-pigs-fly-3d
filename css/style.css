@@ -60,11 +60,6 @@ button { font-family: inherit; cursor: pointer; }
   z-index: 50; font-family: var(--display); font-size: 30px; color: #fff; -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill;
 }
 .boot p { margin: 0; transform: rotate(-3deg); }
-.boot-pig {
-  width: 74px; height: 58px; border-radius: 50% 46% 50% 44%; background: #ffb0c4; border: 4px solid var(--ink); box-shadow: var(--pop);
-  animation: bob 0.5s ease-in-out infinite alternate;
-}
-@keyframes bob { to { transform: translateY(-16px) rotate(-14deg) scaleX(1.08); } }
 
 /* ---------- buttons ---------- */
 .btn {

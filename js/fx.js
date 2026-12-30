@@ -2,6 +2,7 @@
 // Positions are in world metres (y up); sizes are in screen pixels.
 
 const MAX_PARTS = 450;
+const TEXT_TOP = 96; // floating texts stay below the HUD row
 
 export function createFx() {
   const parts = [];
@@ -170,17 +171,21 @@ export function createFx() {
       }
     },
     // Screen space; toScreen(x, y) -> [sx, sy].
-    drawTexts(g, toScreen) {
+    drawTexts(g, toScreen, W = Infinity) {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       for (const t of texts) {
         const k = t.age / t.life;
-        const [sx, sy] = toScreen(t.x, t.y);
+        const at = toScreen(t.x, t.y);
         const pop = k < 0.15 ? 0.6 + (k / 0.15) * 0.5 : 1.1 - Math.min(0.1, (k - 0.15));
         g.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
         g.font = `900 ${Math.round(t.size * pop)}px Bangers, Impact, system-ui, sans-serif`;
         g.lineWidth = Math.max(3, t.size * 0.18);
         g.strokeStyle = 'rgba(58,34,48,0.9)';
+        // Stay on screen and below the HUD row, whatever the camera does.
+        const half = g.measureText(t.str).width / 2 + 10;
+        const sx = W > half * 2 ? Math.min(W - half, Math.max(half, at[0])) : at[0];
+        const sy = Math.max(TEXT_TOP + k * t.rise, at[1]);
         g.strokeText(t.str, sx, sy - k * t.rise);
         g.fillStyle = t.color;
         g.fillText(t.str, sx, sy - k * t.rise);

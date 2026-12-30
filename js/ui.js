@@ -23,6 +23,7 @@ export function createUI(handlers) {
     adShade: $('ad-shade'), boot: $('boot'),
   };
   const MAX_FLYING = 14;
+  const MAX_TOASTS = 2;
   let flying = 0;
   let bannerTimer = null;
   let bannerUntil = 0;
@@ -67,15 +68,15 @@ export function createUI(handlers) {
     booted() { el.boot.classList.add('hidden'); },
     hud(visible) { el.hud.classList.toggle('hidden', !visible); },
     // In-flight controls legend: one button, one line. The pause screen repeats it.
-    // `legend`: show the on-screen legend (phones only for the first flights).
+    // `legend`: show the on-screen legend (only for the first flights).
     controls(visible, { touch = false, legend: showLegend = true } = {}) {
-      document.body.classList.toggle('touch-ui', touch);
+      if (visible) document.body.classList.toggle('touch-ui', touch);
       el.controls.classList.toggle('hidden', !visible || !showLegend);
       el.controls.classList.add('compact');
       if (visible) {
         const legend = touch
           ? '<span><b>HOLD</b> = fly up · <b>LET GO</b> = glide</span>'
-          : '<span><b>HOLD</b> (click or any key) = fly up · <b>LET GO</b> = glide · <kbd>ESC</kbd> = pause</span>';
+          : '<span><b>HOLD</b> (click or any key) = fly up · <b>LET GO</b> = glide · <kbd>P</kbd> = pause</span>';
         el.controls.innerHTML = legend;
         $('pause-controls').innerHTML = legend;
       }
@@ -184,7 +185,7 @@ export function createUI(handlers) {
       $('mg-pig').style.left = `${pct}%`;
       $('mg-text').textContent = save.moon
         ? 'You made it to the Moon! Now beat your records.'
-        : save.best.alt < 1 ? 'The Moon is 10 km up. Every flight earns coins for upgrades!'
+        : save.best.alt < 1 ? '10 km up. Every flight earns new upgrades!'
           : `Your best: ${formatDistance(save.best.alt)} of 10 km (${pct < 1 ? pct.toFixed(1) : Math.floor(pct)}% of the way)`;
       el.readyMedal.textContent = save.moon
         ? 'You reached the Moon! Go for records and medals.'
@@ -224,6 +225,7 @@ export function createUI(handlers) {
     // Big "6 7" callout with the two-hands weighing gesture.
     // Waits for any banner to finish so callouts never stack; hides the hint meanwhile.
     sixSeven(what) {
+      if (document.body.classList.contains('coaching')) return; // one message at a time
       const wait = Math.max(0, bannerUntil - performance.now());
       const el6 = document.getElementById('six-seven');
       clearTimeout(sixTimer);
@@ -248,7 +250,13 @@ export function createUI(handlers) {
       $('daily-amt').textContent = `+${formatInt(st.reward)} coins`;
       show('daily');
     },
+    // Clears everything that floats: the landing belongs to Pip and the coins.
+    quiet() {
+      el.banner.classList.remove('show');
+      el.toasts.textContent = '';
+    },
     toast(html) {
+      while (el.toasts.children.length >= MAX_TOASTS) el.toasts.firstChild.remove();
       const t = document.createElement('div');
       t.className = 'toast';
       t.innerHTML = html;

@@ -1,0 +1,30 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "e": {
+      "$day": {
+        "$id": {
+          ".write": "!data.exists() && $day.matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/)",
+          ".validate": "newData.hasChildren(['u', 's', 't', 'x', 'ts'])",
+          "u": { ".validate": "newData.isString() && newData.val().length <= 12" },
+          "s": { ".validate": "newData.isString() && newData.val().length <= 12" },
+          "t": { ".validate": "newData.isString() && newData.val().length <= 8" },
+          "x": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 1000000" },
+          "ts": { ".validate": "newData.val() == now" },
+          "v": { ".validate": "newData.isNumber() || (newData.isString() && newData.val().length <= 120)" },
+          "lv": { ".validate": "newData.isNumber()" },
+          "d": { ".validate": "newData.val() == 'd' || newData.val() == 'm'" },
+          "l": { ".validate": "newData.isString() && newData.val().length <= 8" },
+          "n": { ".validate": "newData.isNumber()" },
+          "k": { ".validate": "newData.isNumber()" },
+          "g": { ".validate": "newData.isNumber()" },
+          "r": { ".validate": "newData.isNumber()" },
+          "b": { ".validate": "newData.isString() && newData.val().length <= 12" },
+          "z": { ".validate": "newData.val() == 1" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}
