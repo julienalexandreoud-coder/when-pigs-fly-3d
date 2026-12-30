@@ -21,14 +21,14 @@ export const MAX_FLIGHT_TIME = 600;
 export const LAYERS = Object.freeze([
   { id: 'farm', name: 'The Farm', from: 0, to: 100, cell: 70, scale: 1, top: '#7cc8ff', bottom: '#dff4ff' },
   { id: 'sky', name: 'Blue Sky', from: 100, to: 500, cell: 110, scale: 1.5, top: '#4aa8f5', bottom: '#b9e4ff' },
-  { id: 'clouds', name: 'Cloud Kingdom', from: 500, to: 1500, cell: 170, scale: 2.2, top: '#5a8ff0', bottom: '#e6d8ff' },
-  { id: 'jet', name: 'Jet Lane', from: 1500, to: 3500, cell: 250, scale: 3.2, top: '#2c5fc9', bottom: '#86b6f2' },
-  { id: 'strato', name: 'Stratosphere', from: 3500, to: 6500, cell: 340, scale: 4.4, top: '#101f55', bottom: '#3b5cae' },
+  { id: 'clouds', name: 'Cloud Kingdom', from: 500, to: 1200, cell: 170, scale: 2.2, top: '#5a8ff0', bottom: '#e6d8ff' },
+  { id: 'jet', name: 'Jet Lane', from: 1200, to: 3000, cell: 250, scale: 3.2, top: '#2c5fc9', bottom: '#86b6f2' },
+  { id: 'strato', name: 'Stratosphere', from: 3000, to: 6500, cell: 340, scale: 4.4, top: '#101f55', bottom: '#3b5cae' },
   { id: 'space', name: 'Outer Space', from: 6500, to: MOON_ALT, cell: 450, scale: 5.8, top: '#02030a', bottom: '#0a0f2c' },
 ]);
 
 // Continuous version of the layer scale, used for the pig itself.
-const SCALE_POINTS = [[0, 1], [100, 1], [500, 1.5], [1500, 2.2], [3500, 3.2], [6500, 4.4], [MOON_ALT, 5.8]];
+const SCALE_POINTS = [[0, 1], [100, 1], [500, 1.5], [1200, 2.2], [3000, 3.2], [6500, 4.4], [MOON_ALT, 5.8]];
 export function scaleAt(h) {
   if (h <= 0) return 1;
   for (let i = 1; i < SCALE_POINTS.length; i++) {

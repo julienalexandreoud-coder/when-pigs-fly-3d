@@ -65,11 +65,12 @@ function launcher(level) {
   const l = launcherFor(level);
   l.userData.animate(0.5, 0);
   g.add(l);
-  g.position.set(level < 3 ? -0.4 : 0.9, -2.2, 0);
+  const big = level >= 3;
+  g.position.set(big ? 2 : -0.4, big ? -1.9 : -2.2, 0);
   const holder = new THREE.Group();
   holder.add(g);
   holder.rotation.y = -0.5;
-  holder.scale.setScalar(level < 3 ? 0.62 : 0.4);
+  holder.scale.setScalar(big ? 0.5 : 0.62);
   return holder;
 }
 

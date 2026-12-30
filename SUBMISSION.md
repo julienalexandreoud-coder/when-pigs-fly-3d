@@ -21,13 +21,16 @@ Covers: to be made with the new name (see HANDOFF.md). Videos: `videos/v3/`
 
 ## Game systems (for QA)
 - Launch meter: triangle-wave needle, PERFECT zone = top 10% (+12% launch speed).
-- One button in flight: holding fires the rocket while it has fuel, then flaps; bounces on landing are automatic (3 per flight, more with the Bouncy Belly).
+- One button in flight: holding fires the rocket while it has fuel, then flaps; bounces on landing are automatic (2 per flight, more with the Bouncy Belly).
 - Results: "Upgrade & Yeet!" buys the cheapest next levels the coins cover, then relaunches. After flight 1 it is one launcher,
   one pair of wings and one rocket, so the next flight clearly looks and feels different.
 - Flight model: lift/drag glider physics with air density falling with altitude; the Moon is at 10 km.
 - Economy: coins from distance, altitude, top speed, collected coins and tricks, times the Piggy Bank multiplier.
-  A bot plays the real rules (`npm run balance`): a skilled player reaches the Moon in about 52 flights, a weak one in about 63.
-- Retention: 3 rotating missions scaled to your records, 15 medals, records screen, next-goal bar, best-height marker in flight.
+  Simulated one-button players (`npm run balance`) reach the clouds in flight 2, the Jet Lane in flight 7-8, the Stratosphere
+  in 11-12, space in 15-19 and the Moon in 16-21 flights, 24-29 minutes. Without ever touching the button: no Moon.
+- First flights: flight 1 lasts about 20 s with an explosion after 3-8 s; a dynamite crate throws flight 2 above 500 m.
+- Launch screen and flight show the next stop (the next world and how far it is), not only the Moon.
+- Retention: the farmer builds the next launcher overnight (free the next day, waits as long as needed), daily chest, 3 rotating missions scaled to your records, 15 medals, records screen, next-goal bar, best-height marker in flight.
 - Saves: CrazyGames `SDK.data` (synced to the account) with `localStorage` then memory as fallback; all loaded data is validated.
 
 ## SDK integration (HTML5 SDK v3)
@@ -45,5 +48,5 @@ Covers: to be made with the new name (see HANDOFF.md). Videos: `videos/v3/`
 ## Dev
 - `npm run serve` then open http://localhost:8770 (`?debug` exposes `window.wpf`; add `&sandbox` for a memory-only save)
 - `npm test` runs the unit tests (physics, world, economy, save, missions, launch meter)
-- `npm run balance` runs the balance bot for a skilled and a novice player
+- `npm run balance` simulates players who hold, tap, play well or do nothing
 - Covers: open `tools/cover3d.html?w=1920&h=1080` (also 800×1200 and 800×800) or render them headless, see README

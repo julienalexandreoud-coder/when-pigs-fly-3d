@@ -9,7 +9,7 @@ dodge. Vanilla HTML5 canvas, no build step, no image or audio files (all art and
 ```bash
 npm run serve    # no-cache static server on http://localhost:8770 (?debug exposes window.wpf, &sandbox = memory-only save)
 npm test         # unit tests
-npm run balance  # balance bot: skilled + novice runs to the Moon
+npm run balance  # one-button players in four styles: flight times, first time in each world (about a minute)
 npm run pack     # one upload zip per portal in dist/ (see PUBLISHING.md)
 ```
 
@@ -21,8 +21,9 @@ msedge --headless=new --hide-scrollbars --window-size=1920,1080 --use-angle=d3d1
 ## Layout
 - Rules (pure, tested): `js/config.js` constants and sky layers, `js/physics.js` + `js/collide.js` flight model,
   `js/world.js` + `js/terrain.js` seeded sky and ground, `js/upgrades.js` gear and skins, `js/economy.js` payout and medals,
-  `js/missions.js`, `js/launch.js` power meter, `js/save.js` validated immutable save
+  `js/missions.js`, `js/starter.js` first five flights, `js/stops.js` next world on the way, `js/overnight.js` launcher built
+  overnight, `js/launch.js` power meter, `js/save.js` validated immutable save
 - Presentation: `js/render.js`, `js/camera.js`, `js/fx.js`, `js/juice.js`, `js/three/*` (pig, farm, sky objects, scenery, shop pictures),
   `js/audio.js` (WebAudio synth), `js/ui.js` + `js/panels.js` (DOM screens), `js/input.js`
 - Glue: `js/main.js` (state machine and loop), `js/sdk.js` (CrazyGames SDK wrapper), `js/bot.js` (balance bot / autoplay)
-- Tools: `tools/balance-sim.mjs`, `tools/cover3d.html`, `tools/serve.mjs`, `tools/pack.ps1`
+- Tools: `tools/session-sim.mjs` (how real players play), `tools/balance-sim.mjs` (old autoplay bot, `npm run balance:bot`), `tools/cover3d.html`, `tools/serve.mjs`, `tools/pack.ps1`

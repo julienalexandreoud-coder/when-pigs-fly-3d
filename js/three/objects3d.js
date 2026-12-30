@@ -2,6 +2,7 @@
 // (unit size), pooled, and placed each frame from world.query results.
 
 import { THREE, Builder, G, mat, toon, glow, starGeometry, boltGeometry, hash01, gradientMap } from './kit.js';
+import { paintedPart, toyMaterial } from './sculpted.js';
 
 const LIVERIES = [['#f8f9fa', '#1d3557'], ['#f8f9fa', '#e63946'], ['#ffd166', '#2a9d8f']];
 const shared = (g) => { g.userData.shared = true; return g; };
@@ -52,6 +53,8 @@ function draftMaterial() {
   return draftMat;
 }
 
+const CRATE_PAINT = { plank: '#d99a55', frame: '#a8693c', stick: '#ff3b47', fuse: '#fff3c4' };
+
 const MAKERS = {
   // Lucky gift box: pink box, gold ribbon and a bow.
   gift() {
@@ -63,6 +66,33 @@ const MAKERS = {
     b.add(G.sphere(10, 8), '#ffd23f', mat(-0.28, 0.88, 0, 0, 0, 0.6, [0.32, 0.22, 0.22]));
     b.add(G.sphere(10, 8), '#ffd23f', mat(0.28, 0.88, 0, 0, 0, -0.6, [0.32, 0.22, 0.22]));
     return new THREE.Mesh(geo('gift', () => b.build()), vcMat);
+  },
+  // TNT crate (modelled in Blender, tools/blender/props.py) hanging from three
+  // balloons: the big blast of the first flights.
+  crate() {
+    const grp = new THREE.Group();
+    const box = new THREE.Mesh(geo('crate', () => paintedPart('crate', CRATE_PAINT)), toyMaterial({ rim: 0.3, roughness: 0.8 }));
+    box.position.y = -0.35;
+    box.scale.setScalar(0.85);
+    grp.add(box);
+    for (const [x, y, z, color] of [[-0.85, 2.7, 0.1, '#ff4d6d'], [0.8, 2.85, -0.15, '#ffb703'], [0, 3.35, 0.35, '#3a86ff']]) {
+      const b = MAKERS.balloon();
+      const [skin, shine, string] = b.children;
+      skin.material = toon(color);
+      shine.visible = true;
+      string.visible = false;
+      b.position.set(x, y, z);
+      b.scale.setScalar(0.72);
+      grp.add(b);
+      const from = new THREE.Vector3(x, y - 0.9, z);
+      const to = new THREE.Vector3(x * 0.8, 0.25, z);
+      const rope = new THREE.Mesh(geo('string', () => new THREE.CylinderGeometry(0.03, 0.03, 1, 4)), toon('#3a2230'));
+      rope.position.copy(from).add(to).multiplyScalar(0.5);
+      rope.scale.set(1.3, from.distanceTo(to), 1.3);
+      rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), from.sub(to).normalize());
+      grp.add(rope);
+    }
+    return grp;
   },
   coin() {
     const m = new THREE.Mesh(geo('coin', coinGeo), vcMat);
@@ -304,6 +334,11 @@ function place(m, o, t, ctx) {
       m.position.set(o.x, o.y + Math.sin(t * 3 + o.x) * o.r * 0.2, 0);
       m.scale.setScalar(o.r * (1 + Math.sin(t * 8) * 0.06));
       m.rotation.set(0.25, t * 1.8, Math.sin(t * 2.4) * 0.2);
+      break;
+    case 'crate':
+      m.position.set(o.x, o.y, 0);
+      m.scale.setScalar(o.r * 0.95);
+      m.rotation.set(0.12, 0.55 + Math.sin(t * 1.5) * 0.2, Math.sin(t * 3) * 0.1);
       break;
     case 'star':
       m.position.set(o.x, o.y, 0);

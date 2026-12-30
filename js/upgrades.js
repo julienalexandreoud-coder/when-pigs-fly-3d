@@ -5,11 +5,11 @@ export const UPGRADES = Object.freeze([
   {
     id: 'launcher', name: 'Launcher', blurb: 'Launch speed',
     levels: [
-      { name: 'Slingshot', v: 18 }, { name: 'Big Slingshot', v: 26 }, { name: 'Catapult', v: 32 },
-      { name: 'Hay Cannon', v: 38 }, { name: 'Circus Cannon', v: 43 }, { name: 'Tractor Launcher', v: 54 },
+      { name: 'Slingshot', v: 18 }, { name: 'Big Slingshot', v: 26 }, { name: 'Catapult', v: 34 },
+      { name: 'Hay Cannon', v: 42 }, { name: 'Circus Cannon', v: 50 }, { name: 'Tractor Launcher', v: 59 },
       { name: 'Steam Cannon', v: 68 }, { name: 'Railgun', v: 86 },
     ],
-    costs: [15, 55, 220, 600, 1500, 3800, 10000],
+    costs: [15, 55, 220, 450, 1000, 2600, 9000],
   },
   {
     id: 'wings', name: 'Wings', blurb: 'Lift and glide',
@@ -19,25 +19,25 @@ export const UPGRADES = Object.freeze([
       { name: 'Biplane Wings', qL: 0.022, K: 0.040 }, { name: 'Carbon Wings', qL: 0.025, K: 0.035 },
       { name: 'Jet Wings', qL: 0.028, K: 0.031 },
     ],
-    costs: [30, 90, 380, 1000, 2500, 7000],
+    costs: [30, 90, 320, 700, 1700, 6000],
   },
   {
     id: 'rocket', name: 'Rocket', blurb: 'Boost power',
     levels: [
-      { name: 'No Rocket', thrust: 0 }, { name: 'Soda Bottle', thrust: 20 }, { name: 'Firework', thrust: 24 },
-      { name: 'Toy Rocket', thrust: 34 }, { name: 'Jet Engine', thrust: 46 }, { name: 'Space Rocket', thrust: 64 },
+      { name: 'No Rocket', thrust: 0 }, { name: 'Soda Bottle', thrust: 24 }, { name: 'Firework', thrust: 32 },
+      { name: 'Toy Rocket', thrust: 48 }, { name: 'Jet Engine', thrust: 58 }, { name: 'Space Rocket', thrust: 68 },
       { name: 'Warp Thruster', thrust: 90 },
     ],
-    costs: [30, 180, 750, 2100, 5400, 15000],
+    costs: [30, 180, 400, 1000, 3200, 12000],
   },
   {
     id: 'tank', name: 'Fuel Tank', blurb: 'Boost time', requires: 'rocket',
     levels: [
-      { name: 'Juice Box', fuel: 2 }, { name: 'Thermos', fuel: 3 }, { name: 'Milk Jug', fuel: 4.2 },
-      { name: 'Gas Can', fuel: 5.6 }, { name: 'Oil Drum', fuel: 7.5 }, { name: 'Big Tank', fuel: 10 },
+      { name: 'Juice Box', fuel: 2 }, { name: 'Thermos', fuel: 3 }, { name: 'Milk Jug', fuel: 4.8 },
+      { name: 'Gas Can', fuel: 6.3 }, { name: 'Oil Drum', fuel: 7.8 }, { name: 'Big Tank', fuel: 10 },
       { name: 'Mega Tank', fuel: 13.5 }, { name: 'Fusion Cell', fuel: 18 },
     ],
-    costs: [40, 110, 450, 1200, 3000, 7500, 20000],
+    costs: [40, 110, 280, 650, 1900, 5000, 15000],
   },
   {
     id: 'helmet', name: 'Helmet', blurb: 'Less air drag',
@@ -45,7 +45,7 @@ export const UPGRADES = Object.freeze([
       { name: 'Bare Head', cd: 0.0030 }, { name: 'Leather Cap', cd: 0.0025 }, { name: 'Racing Helmet', cd: 0.0020 },
       { name: 'Bullet Helmet', cd: 0.0016 }, { name: 'Nose Cone', cd: 0.0012 },
     ],
-    costs: [35, 160, 1000, 4500],
+    costs: [35, 160, 800, 3000],
   },
   {
     id: 'belly', name: 'Bouncy Belly', blurb: 'Skip along the ground',
@@ -70,7 +70,7 @@ export const UPGRADES = Object.freeze([
       { name: 'Golden Piggy', m: 1.3 }, { name: 'Piggy Vault', m: 1.4 }, { name: 'Piggy Empire', m: 1.5 },
       { name: 'Hog Heaven', m: 1.6 },
     ],
-    costs: [70, 240, 1000, 2700, 6800, 16000],
+    costs: [70, 240, 800, 2000, 4500, 11000],
   },
 ]);
 

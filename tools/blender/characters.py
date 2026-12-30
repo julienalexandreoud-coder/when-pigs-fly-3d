@@ -116,4 +116,5 @@ cuff = tin((.05, -.62, .1), .175, .05, .03)
 hand = melt(.05, ell((.05, -.83, .13), (.13, .17, .15)), limb([(0, -.74, .2), (-.05, -.86, .3)], [.06, .055]))
 skin('farmerArm', melt(.02, melt(.02, sleeve, cuff), hand), (-.35, -1.15, -.3), (.35, .3, .5), .023, 900, 'shirt', [('skin', lambda P: P[:, 1] + .672)])
 
+import props  # noqa: F401,E402  (adds its parts)
 export(OUT, 'tools/blender/characters.py')

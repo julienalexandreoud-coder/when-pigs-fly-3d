@@ -20,8 +20,21 @@ test('the worst first flight (150 coins) still pays for the whole first offer', 
   assert.equal(nextPlan(update(DEFAULT_SAVE, { flights: 1, coins: 150 })).lines.length, FIRST_LINES.length);
 });
 
+test('early offers: one step per line, never everything at once, with a new launcher', () => {
+  for (const flights of [2, 3, 5]) {
+    const save = update(DEFAULT_SAVE, { flights, coins: 5000 });
+    const p = nextPlan(save);
+    assert.equal(p.lines.length, 5);
+    assert.ok(p.lines.every((l) => l.level === 1));
+    assert.ok(p.lines.some((l) => l.id === 'launcher') && p.lines.some((l) => l.id === 'rocket'));
+    assert.ok(p.spent <= save.coins);
+  }
+  // Too little for one thing never blocks a cheaper one.
+  assert.ok(nextPlan(update(DEFAULT_SAVE, { flights: 3, coins: 26 })).lines.length > 0);
+});
+
 test('later offers spend on every line, and the plan never changes the save', () => {
-  const save = update(DEFAULT_SAVE, { flights: 5, coins: 700 });
+  const save = update(DEFAULT_SAVE, { flights: 20, coins: 700 });
   const p = nextPlan(save);
   assert.deepEqual(p, autoBuyPlan(save));
   assert.ok(p.lines.length > FIRST_LINES.length);

@@ -44,8 +44,8 @@ export const MEDALS = Object.freeze([
   { id: 'a100', kind: 'alt', v: 100, name: 'Treetop', reward: 40 },
   { id: 'a500', kind: 'alt', v: 500, name: 'Bird Buddy', reward: 120 },
   { id: 'a1k', kind: 'alt', v: 1000, name: 'Cloud Hopper', reward: 260 },
-  { id: 'a1500', kind: 'alt', v: 1500, name: 'Jet Setter', reward: 650 },
-  { id: 'a3500', kind: 'alt', v: 3500, name: 'Stratonaut', reward: 1600 },
+  { id: 'a1500', kind: 'alt', v: 1200, name: 'Jet Setter', reward: 650 },
+  { id: 'a3500', kind: 'alt', v: 3000, name: 'Stratonaut', reward: 1600 },
   { id: 'a6500', kind: 'alt', v: 6500, name: 'Space Pig', reward: 3500 },
   { id: 'moon', kind: 'alt', v: MOON_ALT, name: 'Moon Pig', reward: 10000 },
   { id: 'd500', kind: 'dist', v: 500, name: 'Far Flier', reward: 80 },
@@ -89,7 +89,7 @@ export function shopOptions(save) {
 
 // Best upgrade the player can afford right now: whatever makes Pip fly
 // farther first, the bouncy belly last. Used by the one-tap button and nudges.
-const UPGRADE_PRIORITY = ['launcher', 'wings', 'rocket', 'tank', 'helmet', 'magnet', 'belly'];
+const UPGRADE_PRIORITY = ['launcher', 'wings', 'rocket', 'tank', 'helmet', 'magnet', 'belly', 'bank'];
 export function bestAffordable(save) {
   const rank = (id) => (UPGRADE_PRIORITY.includes(id) ? UPGRADE_PRIORITY.indexOf(id) : UPGRADE_PRIORITY.length);
   return shopOptions(save).filter((o) => o.kind === 'upgrade' && o.cost <= save.coins).sort((a, b) => rank(a.id) - rank(b.id))[0] || null;
@@ -123,7 +123,30 @@ export function autoBuyPlan(save, { lines: only = null, perLine = Infinity } = {
 // After the very first flight: a bigger slingshot, new wings and a first rocket.
 // Three things a new player sees and feels at once, instead of a dozen numbers.
 export const FIRST_LINES = Object.freeze(['launcher', 'wings', 'rocket']);
-export const nextPlan = (save) => (save.flights <= 1 ? autoBuyPlan(save, { lines: FIRST_LINES, perLine: 1 }) : autoBuyPlan(save));
+// The next few flights bring one step per line and never everything at once, so
+// every flight has news: a new launcher and rocket while they are cheap (they
+// are what a player sees), then whatever is furthest behind.
+export const EARLY_FLIGHTS = 8;
+const EARLY_BUYS = 5;
+const SHOWY = ['launcher', 'rocket'];
+const SHOWY_COST = 500;
+function earlyPlan(save) {
+  const showy = (o) => SHOWY.includes(o.id) && o.cost <= SHOWY_COST;
+  const rank = (o) => (showy(o) ? 0 : 10 + (save.upgrades[o.id] || 0) * 10) + UPGRADE_PRIORITY.indexOf(o.id);
+  let left = save.coins;
+  const lines = [];
+  for (const o of shopOptions(save).filter((x) => x.kind === 'upgrade').sort((a, b) => rank(a) - rank(b))) {
+    if (lines.length === EARLY_BUYS || o.cost > left) continue;
+    left -= o.cost;
+    lines.push(o.id);
+  }
+  return autoBuyPlan(save, { lines, perLine: 1 });
+}
+
+export function nextPlan(save) {
+  if (save.flights <= 1) return autoBuyPlan(save, { lines: FIRST_LINES, perLine: 1 });
+  return save.flights < EARLY_FLIGHTS ? earlyPlan(save) : autoBuyPlan(save);
+}
 
 export const affordableCount = (save) => shopOptions(save).filter((o) => o.kind === 'upgrade' && o.cost <= save.coins).length;
 

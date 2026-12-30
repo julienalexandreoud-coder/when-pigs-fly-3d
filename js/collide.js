@@ -10,9 +10,15 @@ const TNT_KICK_X = 12;
 const TNT_KICK_Y = 22;
 const TNT_COINS = 5;
 
-// Flap energy (seconds) gained from pickups, capped at the pig's maximum.
+// Flap energy (seconds) gained from pickups, capped at the pig's maximum. Pip
+// gets tired: the longer a flight lasts, the less a pickup gives, so flights
+// end and the next upgrade comes.
+const FRESH_FOR = 12;
+const TIRED_AT = 40;
+const TIRED_GAIN = 0.1;
+export const freshness = (t) => clamp(1 - ((1 - TIRED_GAIN) * (t - FRESH_FOR)) / (TIRED_AT - FRESH_FOR), TIRED_GAIN, 1);
 export function refillFlap(f, seconds) {
-  if (f.flapMax) f.flap = Math.min(f.flapMax, (f.flap || 0) + seconds);
+  if (f.flapMax) f.flap = Math.min(f.flapMax, (f.flap || 0) + seconds * freshness(f.t || 0));
 }
 
 export function emit(f, type, data = {}) {
@@ -100,6 +106,21 @@ function openGift(f, o) {
   emit(f, 'gift', { x: o.x, y: o.y, kind, coins });
 }
 
+// The TNT crate of the first flights: up and away, whatever Pip was doing.
+function blowCrate(f, o) {
+  f.taken.add(o.id);
+  f.vx = Math.max(f.vx, o.vx);
+  f.vy = Math.max(f.vy, o.vy);
+  f.slick = o.slick || 0;
+  f.angle = Math.atan2(f.vy, f.vx);
+  f.rotAcc = 0;
+  f.coins += o.coins;
+  f.tnts += 1;
+  f.starterBlasts = Math.max(0, f.starterBlasts - 1);
+  setFace(f, 'scared', 1.4);
+  emit(f, 'tnt', { x: o.x, y: o.y, coins: o.coins, crate: true, mega: Boolean(o.mega) });
+}
+
 function surfPlane(f, o) {
   f.taken.add(o.id);
   f.vy = Math.abs(f.vy) * 0.4 + 22;
@@ -178,6 +199,8 @@ export function collideSky(f, world, dt, scratch) {
       }
     } else if (o.type === 'gift') {
       if (d < o.r + pr + 0.8 * S) openGift(f, o);
+    } else if (o.type === 'crate') {
+      if (d < o.r + pr) blowCrate(f, o);
     } else if (o.type === 'fuel') {
       if (d < o.r + pr + 0.6 * S) {
         f.taken.add(o.id);

@@ -20,6 +20,14 @@ A rejected game gets no new version. A next try is a NEW entry, with a NEW name 
 - [ ] Try it on a real phone. Only emulated phones were tested.
 
 ## What changed in this build
+- **First minute** (`js/starter.js`): flight 1 lasts about 20 s instead of about 40 and has its explosion early; in flight 2 a
+  crate of dynamite on balloons throws Pip above 500 m, into the clouds.
+- **Faster progress**: a new world about every 4-5 flights, the Moon after 16-21 flights (24-29 min) for simulated players.
+  Holding the button all the time no longer loops all the way up.
+- **Next stop** (`js/stops.js`): launch screen and flight show the next world and the metres to go.
+- **Launcher built overnight** (`js/overnight.js`): from flight 2 on there is a building site next to the slingshot. The results
+  card names the launcher that is ready tomorrow; the next day it is free. A missed day loses nothing.
+- These four are bets on 1-minute conversion, playtime and next-day return. Only real play stats can prove them.
 - **Characters** are modelled (Blender script), not built from code shapes: Pip has faces for calm, brave, scared, dizzy. All
   wings, rockets, helmets and the slingshot are new. The black jagged outlines are gone.
 - **First session**: every flight ends on the results card. After flight 1 it offers a bigger slingshot, wings and a first
@@ -29,12 +37,12 @@ A rejected game gets no new version. A next try is a NEW entry, with a NEW name 
   before the SDK has loaded.
 
 ## Files
-- Build: `node tools/pack.mjs crazygames` -> `dist/when-pigs-fly-crazygames/` (`index.html` at the root, ~660 KB zipped,
+- Build: `node tools/pack.mjs crazygames` -> `dist/when-pigs-fly-crazygames/` (`index.html` at the root, ~770 KB zipped,
   CrazyGames SDK v3, ads OFF in the crazygames adapter, as Basic Launch requires). Tests: `npm test`.
 - Preview videos (18 s, no sound, under the 10 MB upload cap): `videos/v3/preview-landscape.mp4` (1920x1080) and
   `videos/v3/preview-portrait.mp4` (1080x1620). The portal wants 2:3 for portrait; the 9:16 file in `videos/v2` does not fit.
   Re-record with the dev server on 8771: `node tools/record-video.mjs 1920 1080 videos/v3/preview-landscape.mp4 17`.
-- Characters: `tools/blender/characters.py` writes `js/three/characters.data.js` (about 15 s):
+- Characters: `tools/blender/characters.py` (crate and building site: `props.py`) writes `js/three/characters.data.js` (about 30 s):
   `blender -b --factory-startup -P tools/blender/characters.py -- js/three/characters.data.js`
 - Listing text: `SUBMISSION.md`.
 

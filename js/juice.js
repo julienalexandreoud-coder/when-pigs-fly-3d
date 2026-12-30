@@ -9,14 +9,18 @@ const HIT_DEBRIS = {
   asteroid: ['#9a8c80', '#6f625a'], plane: ['#f8f9fa', '#adb5bd', '#e63946'],
 };
 const DIRT = ['#8d5a35', '#7fd35a', '#6b4226', '#5cbf4f'];
+const TIRED_GAP = 6;
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const tntText = (e) => (e.mega ? 'MEGA BLAST!' : e.crate ? 'KABOOM!' : e.surprise ? 'SURPRISE TNT!' : pick(['KABOOM!', 'TNT GO BRRR', 'YEETED']));
 
 export function createJuice({ fx, audio, ui }) {
   let streak = 0;
   let lastCoinT = -9;
+  let lastTiredT = -9;
 
   return {
     reset() {
+      lastTiredT = -9;
       streak = 0;
       lastCoinT = -9;
     },
@@ -90,16 +94,18 @@ export function createJuice({ fx, audio, ui }) {
           return { squash: 0.45 };
         }
         case 'tnt': {
-          const floor = s.world.terrain.height(e.x);
+          // The crate goes off in the air: no ground below its fireball.
+          const floor = e.crate ? e.y - 1 : s.world.terrain.height(e.x);
           audio.boom(true);
           audio.boing();
-          fx.shake(16);
+          fx.shake(e.mega ? 22 : 16);
+          if (e.crate) fx.slowmo(0.22);
           fx.flash('255,200,120', 0.45);
           fx.boom(e.x, floor + 1, 5.5, 'fire');
           fx.ring(e.x, e.y, '255,176,32', 260);
-          fx.debris(e.x, floor + 1, 26, { colors: ['#e63946', '#ffd23f', '#3a2a2a', '#ff7b00'], speed: 18, size: 0.5, floor });
+          fx.debris(e.x, floor + 1, 26, { colors: ['#e63946', '#ffd23f', '#3a2a2a', '#ff7b00'], speed: 18, size: 0.5, ...(e.crate ? {} : { floor }) });
           fx.burst(e.x, e.y, 30, { colors: ['#ffe45c', '#ffb703', '#ff7b00', '#ffffff'], speed: 16, life: 0.9, size: 7, kind: 'spark', gravity: 4 });
-          fx.text(e.x, e.y + 4, `${e.surprise ? 'SURPRISE TNT!' : pick(['KABOOM!', 'TNT GO BRRR', 'YEETED'])} +${e.coins}`, { color: '#ffb020', size: 42, life: 1.4 });
+          fx.text(e.x, e.y + 4, `${tntText(e)} +${e.coins}`, { color: '#ffb020', size: e.crate ? 54 : 42, life: 1.4 });
           return { squash: 0.5 };
         }
         case 'gift': {
@@ -115,6 +121,9 @@ export function createJuice({ fx, audio, ui }) {
           return { squash: 0.4 };
         }
         case 'tired':
+          // Single coins refill a blink of energy: say it once, not for each coin.
+          if (f.t - lastTiredT < TIRED_GAP) break;
+          lastTiredT = f.t;
           audio.empty();
           fx.text(e.x ?? f.x, (e.y ?? f.y) + 2 * k, 'TIRED! grab balloons', { color: '#9fe3ff', size: 24 });
           break;

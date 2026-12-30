@@ -10,6 +10,9 @@ const FIRST_RUSH = 2;
 const LOOK = 1.4;
 const ARC_COINS = 9;
 const MIN_SPEED = 10;
+// Late in a flight the boxes hold coins only: no more fuel or speed, so it ends.
+const LATE = 25;
+const LATE_GIFTS = ['coins', 'double'];
 
 function ahead(f, world, t) {
   const s = scaleAt(f.y);
@@ -34,6 +37,7 @@ export function updateRush(f, world, dt, rand = Math.random) {
     return 'coins';
   }
   const p = ahead(f, world, LOOK + 0.3);
-  world.spawn({ id: id('gift'), type: 'gift', x: p.x, y: p.y + 2 * p.s, r: 1.2 * p.s, reward: GIFTS[Math.floor(rand() * GIFTS.length)] });
+  const pool = f.t > LATE ? LATE_GIFTS : GIFTS;
+  world.spawn({ id: id('gift'), type: 'gift', x: p.x, y: p.y + 2 * p.s, r: 1.2 * p.s, reward: pool[Math.floor(rand() * pool.length)] });
   return 'gift';
 }

@@ -40,7 +40,8 @@
       </button>
     </div>
     <div id="moonbar" class="moonbar" aria-hidden="true">
-      <div class="moon-cap"></div>
+      <div class="moon-cap" id="moon-cap"></div>
+      <div class="stop-name" id="stop-name"></div>
       <div class="track"><div id="moon-fill" class="fill"></div><div id="moon-best" class="best"></div><div id="moon-pig" class="pig"></div></div>
     </div>
     <div class="hud-bottom">
@@ -67,9 +68,9 @@
         <div><small>Coins</small><b><span class="coin-icon"></span><span id="ready-coins">0</span></b></div>
       </div>
       <div class="moon-goal" id="moon-goal">
-        <span class="mg-label">FLY TO THE MOON!</span>
-        <div class="mg-track"><div class="mg-fill" id="mg-fill"></div><div class="mg-pig" id="mg-pig"></div><div class="mg-moon"></div></div>
-        <span class="mg-text" id="mg-text">Best 0 m of 10 km</span>
+        <span class="mg-label" id="mg-label">FLY TO THE MOON!</span>
+        <div class="mg-track"><div class="mg-fill" id="mg-fill"></div><div class="mg-pig" id="mg-pig"></div><div class="mg-moon" id="mg-end"></div></div>
+        <span class="mg-text" id="mg-text"></span>
       </div>
       <p class="goal-hint" id="ready-medal"></p>
     </div>
@@ -186,6 +187,18 @@
       <p class="cause" id="daily-sub">Come back every day. Bigger chest each day in a row!</p>
       <div class="daily-row" id="daily-row"></div>
       <button id="btn-daily" class="btn primary">Open chest<small id="daily-amt"></small></button>
+    </div>
+  </div>
+
+  <!-- Built overnight: the welcome of the next day -->
+  <div id="built" class="overlay modal hidden">
+    <div class="card built-card">
+      <h2>READY!</h2>
+      <p class="cause">The farmer worked all night. This is yours, for free:</p>
+      <canvas id="built-pic" width="192" height="192"></canvas>
+      <b id="built-name" class="built-name"></b>
+      <small id="built-chest" class="built-chest"></small>
+      <button id="btn-built" class="btn primary">Take it!</button>
     </div>
   </div>
 

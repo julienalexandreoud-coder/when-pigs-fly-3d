@@ -2,7 +2,7 @@
 import { STEP, PIG_R, LAUNCH_ANGLE, scaleAt, formatInt } from './config.js';
 import { createWorld } from './world.js';
 import { SEG } from './terrain.js';
-import { createFlight, stepFlight, canSkip, simulateToEnd, rebound, summarize } from './physics.js';
+import { createFlight, stepFlight, canSkip, simulateToEnd, rebound, summarize, fallWarp } from './physics.js';
 import { needleAt, meterPeriod, launchZone, launchPower } from './launch.js';
 import { nextGoal, affordableCount, nextPlan } from './economy.js';
 import { missionDone, missionText } from './missions.js';
@@ -22,6 +22,8 @@ import { createJuice } from './juice.js';
 import { botInput } from './bot.js';
 import { createCoach } from './coach.js';
 import { updateRush } from './rush.js';
+import { starterFor, updateCrate, coinRain } from './starter.js';
+import { buildStatus, promiseBuild, startBuild, collectBuild } from './overnight.js';
 import { goalAt, goalReward, goalValue, goalText } from './goals.js';
 import { nudges } from './nudge.js';
 import { createStats } from './stats.js';
@@ -52,7 +54,7 @@ const S = {
   squash: 0, golden: false, banked: null, result: null, doubled: false, backTo: 'ready',
   prevBest: 0, recordShown: false, shownMissions: new Set(), hintUntil: 0, hintKind: null,
   username: null, adBusy: false, autoplay: false, endTimer: 0, sixSeven: new Set(), modal: false,
-  coachScale: 1, resultsAt: 0, upgraded: false, goalCoins: 0,
+  coachScale: 1, resultsAt: 0, upgraded: false, goalCoins: 0, crate: null, building: false,
 };
 
 // New players get a big LAUNCH button; if nobody clicks for a few seconds it
@@ -60,15 +62,11 @@ const S = {
 const IDLE_NUDGE_S = 3;
 const END_PAUSE = 1.05; // long enough to see the tumble and the coins
 const MAX_EXTRAS = 2;
-// New players: the first flights start with surprise TNT under the landing spot
-// and never launch too weakly. Every flight, also the first, ends on the results
+// New players get help in the first flights (js/starter.js). Every flight, also the first, ends on the results
 // card, so the upgrade loop is learned in the first minute.
+const SKIP_FROM = 3; // flights before "Skip" appears: the first ones are the show
 const DAILY_FROM = 3; // flights before the daily chest is offered
 const LEGEND_FLIGHTS = 3; // flights that show the controls line
-const STARTER_POWER = 0.9;
-// One on flight 1 (it should reach the first upgrades within the first minute),
-// two right after it so the new gear visibly pays off.
-const starterBlastsFor = (flights) => (flights === 0 ? 1 : flights < 3 ? 2 : flights < 5 ? 1 : 0);
 // Distance milestones pay a little bonus the moment they are crossed.
 const MILESTONES = [25, 50, 150, 250, 300, 400, 600, 900, 1250, 2500, 4000, 7500, 10000];
 const milestoneBonus = (m) => Math.max(2, Math.round(m / 25));
@@ -144,18 +142,50 @@ function newReady() {
   }
   ui.ready(save, { golden: S.golden, goldenOffer: canRewarded() && hasRocket() && save.flights >= 2 });
   ui.tapText(input.usedTouch ? 'Tap to YEET!' : 'Click or SPACE to YEET!');
-  maybeShowDaily();
+  welcome();
   // The launch screen is playable (timing the power meter), so it counts as gameplay.
   Sdk.gameplayStart();
 }
 
-// Daily chest: offered on the launch screen once per day, from the second visit on.
-function maybeShowDaily() {
-  if (save.flights < DAILY_FROM || S.adBusy) return;
+const chestToday = () => {
   const st = dailyStatus(save, dayKey());
-  if (!st.available) return;
-  S.modal = true;
-  ui.daily(st);
+  return save.flights >= DAILY_FROM && st.available ? st : null;
+};
+
+// What the day brings, on the launch screen: the farmer starts or finishes his
+// overnight build, and there is one chest per day. Never two windows in a row.
+function welcome() {
+  if (S.adBusy) return;
+  const today = dayKey();
+  const build = startBuild(save, today);
+  if (build) persist(update(save, { build }));
+  const status = buildStatus(save, today);
+  S.building = status.started;
+  const chest = chestToday();
+  if (status.ready) {
+    S.modal = true;
+    ui.built(status.prize, chest);
+  } else if (chest) {
+    S.modal = true;
+    ui.daily(chest);
+  }
+}
+
+// The finished build and today's chest, with one press.
+function claimBuild() {
+  const r = collectBuild(save, dayKey());
+  S.modal = false;
+  if (r.ok) {
+    persist(update(save, r.patch));
+    stats.track('built', r.prize.name);
+    audio.medal();
+    if (chestToday()) {
+      const c = claimDaily(save, dayKey());
+      if (c.ok) persist(update(addCoins(save, c.coins), { daily: c.daily }));
+    }
+    S.upgraded = true;
+  }
+  newReady();
 }
 
 function claimChest() {
@@ -176,8 +206,10 @@ function launch() {
   const v = needleAt(S.meterT, meterPeriod(save.flights));
   const zone = launchZone(v);
   const gear = statsOf(save);
-  const power = save.flights < 2 ? Math.max(launchPower(v), STARTER_POWER) : launchPower(v);
-  S.flight = createFlight(gear, { power, perfect: zone === 'perfect', golden: S.golden, starterBlasts: starterBlastsFor(save.flights) });
+  const start = starterFor(save.flights);
+  const power = Math.max(launchPower(v), start.minPower);
+  S.flight = createFlight(gear, { power, perfect: zone === 'perfect', golden: S.golden, ...start.flight });
+  S.crate = start.crate;
   S.golden = false;
   S.prevBest = save.best.alt;
   S.prevDist = save.best.dist;
@@ -242,7 +274,7 @@ function updateHints() {
     if (coach.active) return;
     if (hasRocket() && !save.tips.includes('boost') && f.t > 0.3) {
       setHint('boost', '🚀 Your rocket fires while you HOLD!', 4);
-    } else if (!save.tips.includes('skip') && canSkip(f) && f.y > 60) {
+    } else if (save.flights >= SKIP_FROM && !save.tips.includes('skip') && canSkip(f) && f.y > 60) {
       setHint('skip', 'Tap Skip ⏩ to land right away', 3);
     }
     return;
@@ -347,16 +379,15 @@ function stepFlightFrame(dt) {
     persist(markTip(save, tip));
     stats.track('learn', tip);
   }
-  const descending = f.vy < 0 && f.fuel <= 0 && !f.grounded;
-  const warp = descending && f.y > 200 ? Math.min(4, 1 + (f.y - 200) / 400) : 1;
-  let acc = dt * warp;
+  let acc = dt * fallWarp(f);
   while (acc > 0 && !f.done) {
     const h = Math.min(STEP, acc);
     stepFlight(f, inp, h, S.world);
     acc -= h;
   }
   for (const e of f.events) {
-    if (e.type === 'coin' || e.type === 'tnt') flyCoins(e.x, e.y, e.type === 'tnt' ? 5 : 1);
+    if (e.type === 'coin' || e.type === 'tnt') flyCoins(e.x, e.y, e.crate ? 10 : e.type === 'tnt' ? 5 : 1);
+    if (e.crate) coinRain(f, S.world);
     if (e.type === 'gift' && e.coins) flyCoins(e.x, e.y, 5);
     const out = juice.handle(e, f, S);
     if (out && out.squash) S.squash = out.squash;
@@ -385,12 +416,13 @@ function stepFlightFrame(dt) {
   audio.flight({ speed: Math.hypot(f.vx, f.vy), boosting: f.boosting, rocketTier: f.stats.tiers.rocket || 0, active: !f.grounded });
   audio.setAltitude(f.y);
   ui.updateHud({
-    alt: f.y, speed: Math.hypot(f.vx, f.vy), dist: Math.max(0, f.x), coins: f.coins, fuel: f.fuel, fuelMax: f.fuelMax, flap: f.flap, flapMax: f.flapMax,
-    best: Math.max(save.best.alt, S.prevBest), canSkip: canSkip(f) && f.y > 60 && !S.autoplay,
+    alt: f.y, maxAlt: f.maxAlt, speed: Math.hypot(f.vx, f.vy), dist: Math.max(0, f.x), coins: f.coins, fuel: f.fuel, fuelMax: f.fuelMax, flap: f.flap, flapMax: f.flapMax,
+    best: Math.max(save.best.alt, S.prevBest), canSkip: save.flights >= SKIP_FROM && canSkip(f) && f.y > 60 && !S.autoplay,
   });
   if (!coach.active && !S.autoplay && updateRush(f, S.world, dt) === 'coins') {
     fx.text(f.x + f.vx * 1.2, f.y + 4 * scaleAt(f.y), 'COIN RUSH!', { color: '#ffd23f', size: 30 });
   }
+  if (!coach.active && !S.autoplay) updateCrate(f, S.world, S.crate, dt);
   updateHints();
   liveChecks();
   if (f.done) flightOver();
@@ -452,6 +484,17 @@ function applyPlan() {
   return p.buys.length;
 }
 
+// What waits tomorrow, from the same functions that hand it out. It is on every
+// results card, because the last card is the last thing a player sees.
+function tomorrowLine() {
+  const today = dayKey();
+  const chest = dailyStatus(save, today);
+  const coins = chest.available ? '' : `+${formatInt(chest.tomorrow)} coins`;
+  const build = buildStatus(save, today); // ready: midnight passed while playing
+  if (build.started) return [{ kind: 'medal', text: `🔨 Ready ${build.ready ? 'now' : 'tomorrow'}: ${build.prize.name}, free!${coins && ` ${coins}`}` }];
+  return coins ? [{ kind: 'medal', text: `🎁 Tomorrow: Day ${chest.tomorrowDay} chest = ${coins}` }] : [];
+}
+
 function resultsView() {
   const { payout: pay, records, medals, missions, summary, earned } = S.result;
   const f = S.flight;
@@ -462,7 +505,7 @@ function resultsView() {
   if (S.goalCoins) lines.push({ label: 'Goals', detail: 'paid on the way', amount: S.goalCoins });
   if (pay.mult > 1) lines.push({ label: 'Piggy Bank', detail: `×${pay.mult.toFixed(2)}`, amount: pay.total - pay.subtotal });
   // At most MAX_EXTRAS labels, so the card fits small windows: rewards won
-  // this flight first, then the best "one more flight" hook, then tomorrow's chest.
+  // this flight or the best "one more flight" hook, and always what waits tomorrow.
   const rewards = [
     ...(S.banked !== null ? [{ kind: 'medal', text: `Second wind earned +${formatInt(earned)}` }] : []),
     ...(S.result.sixSeven ? [{ kind: 'mission', text: `🤲 6 7 bonus (payout had a 67) +67` }] : []),
@@ -472,9 +515,8 @@ function resultsView() {
   // "You can buy X right now" is what the UPGRADE NOW button already says.
   const planned = nextPlan(save).buys.length > 0;
   const hooks = S.result.nudges.filter((t) => !(planned && /right now/.test(t))).map((text) => ({ kind: 'nudge', text: `👉 ${text}` }));
-  const chest = dailyStatus(save, dayKey());
-  const tomorrow = chest.available ? [] : [{ kind: 'medal', text: `🎁 Tomorrow: Day ${chest.tomorrowDay} chest = +${formatInt(chest.tomorrow)} coins` }];
-  const extras = [...rewards.slice(0, MAX_EXTRAS - 1), ...hooks.slice(0, 1), ...tomorrow, ...hooks.slice(1)].slice(0, MAX_EXTRAS);
+  const tomorrow = tomorrowLine();
+  const extras = [...[...rewards.slice(0, 1), ...hooks].slice(0, MAX_EXTRAS - tomorrow.length), ...tomorrow];
   let title = 'not bad fr';
   if (summary.moon) title = 'TO THE MOON!';
   else if (records.alt && S.prevBest >= 30) title = 'BIG W. NEW RECORD';
@@ -497,6 +539,8 @@ function showResults() {
   S.resultsAt = performance.now();
   ui.hud(false);
   ui.controls(false);
+  const build = promiseBuild(save, dayKey(), nextPlan(save).upgrades);
+  if (build) persist(update(save, { build }));
   ui.panels.results(resultsView(), { tick: (i) => audio.tick(i), done: () => audio.buy() });
   ui.panels.plan(nextPlan(save));
   ui.show('results');
@@ -663,6 +707,7 @@ const ui = createUI({
   },
   onMoonOk() { audio.click(); showResults(); },
   onDaily() { audio.click(); claimChest(); },
+  onBuilt() { audio.click(); claimBuild(); },
 });
 
 const input = createInput(canvas, {

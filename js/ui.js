@@ -1,19 +1,21 @@
 // DOM layer: HUD, launch screen, banners, toasts, hints and screen switching.
 
-import { MOON_ALT, formatDistance, formatInt, kmh } from './config.js';
+import { formatDistance, formatInt, kmh } from './config.js';
 import { missionText, missionValue } from './missions.js';
 import { nextMedal, medalText, affordableCount } from './economy.js';
 import { createPanels } from './panels.js';
 import { logoHTML } from './logo.js';
+import { nextStop, toGo, stopHeight } from './stops.js';
+import { upgradeIcon } from './three/icons3d.js';
 
 const $ = (id) => document.getElementById(id);
-const SCREENS = ['ready', 'results', 'barn', 'records', 'pause', 'moonwin', 'daily'];
+const SCREENS = ['ready', 'results', 'barn', 'records', 'pause', 'moonwin', 'daily', 'built'];
 
 export function createUI(handlers) {
   const el = {
     hud: $('hud'), alt: $('hud-alt'), speed: $('hud-speed'), dist: $('hud-dist'), coins: $('hud-coins'),
     coinPill: document.querySelector('.coin-pill'), fuel: $('fuel'), fuelFill: $('fuel-fill'), skip: $('btn-skip'),
-    moonFill: $('moon-fill'), moonBest: $('moon-best'), moonPig: $('moon-pig'),
+    moonFill: $('moon-fill'), moonBest: $('moon-best'), moonPig: $('moon-pig'), moonCap: $('moon-cap'), stopName: $('stop-name'),
     needle: $('needle'), tap: $('tap-text'), hint: $('hint'),
     controls: $('controls'), combo: $('combo'), comboX: $('combo-x'),
     coach: $('coach'), coachTitle: $('coach-title'), coachSub: $('coach-sub'),
@@ -30,6 +32,7 @@ export function createUI(handlers) {
   let sixTimer = null;
   let lastCoins = -1;
   let lastHud = '';
+  let lastStop = '';
 
   const on = (id, fn) => $(id).addEventListener('click', (e) => {
     e.stopPropagation();
@@ -45,6 +48,7 @@ export function createUI(handlers) {
   on('btn-quit', handlers.onQuit);
   on('btn-moon-ok', handlers.onMoonOk);
   on('btn-daily', handlers.onDaily);
+  on('btn-built', handlers.onBuilt);
   on('btn-launch', handlers.onLaunch);
   // Side quests stay folded on the launch screen until asked for.
   on('btn-quests', () => $('ready').classList.toggle('quests-open'));
@@ -163,10 +167,18 @@ export function createUI(handlers) {
         el.fuel.classList.toggle('low', k > 0 && k < 0.2);
       }
       el.skip.classList.toggle('hidden', !h.canSkip);
-      const p = (a) => `${Math.min(100, (Math.max(0, a) / MOON_ALT) * 100)}%`;
+      // The bar on the right climbs to the next stop, not all the way to the Moon.
+      const stop = nextStop(h.maxAlt);
+      const p = (a) => `${Math.min(1, Math.max(0, (a - stop.from) / (stop.at - stop.from))) * 100}%`;
       el.moonFill.style.height = p(h.alt);
       el.moonPig.style.bottom = p(h.alt);
       el.moonBest.style.bottom = p(h.best);
+      el.moonBest.classList.toggle('hidden', h.best <= stop.from || h.best >= stop.at);
+      if (stop.name !== lastStop) {
+        lastStop = stop.name;
+        el.stopName.innerHTML = `${stop.name}<b>${stopHeight(stop.at)}</b>`;
+        el.moonCap.style.background = stop.color;
+      }
     },
     resetHud() {
       lastCoins = -1;
@@ -180,13 +192,15 @@ export function createUI(handlers) {
       el.readyBest.textContent = formatDistance(save.best.alt);
       el.readyCoins.textContent = formatInt(save.coins);
       const m = nextMedal(save.medals, 'alt');
-      const pct = Math.min(100, (save.best.alt / MOON_ALT) * 100);
-      $('mg-fill').style.width = `${pct}%`;
-      $('mg-pig').style.left = `${pct}%`;
+      const stop = nextStop(save.best.alt);
+      const fresh = save.best.alt < 1;
+      $('mg-fill').style.width = `${stop.k * 100}%`;
+      $('mg-pig').style.left = `${stop.k * 100}%`;
+      $('mg-end').style.background = stop.color;
+      $('mg-label').textContent = save.moon ? 'MOON PIG!' : fresh ? 'FLY TO THE MOON!' : `${stop.name.toUpperCase()}: ${toGo(stop.left)} to go`;
       $('mg-text').textContent = save.moon
         ? 'You made it to the Moon! Now beat your records.'
-        : save.best.alt < 1 ? '10 km up. Every flight earns new upgrades!'
-          : `Your best: ${formatDistance(save.best.alt)} of 10 km (${pct < 1 ? pct.toFixed(1) : Math.floor(pct)}% of the way)`;
+        : fresh ? `First stop: ${stop.name}, ${stopHeight(stop.at)} up` : `Your best: ${formatDistance(save.best.alt)}. Next stop on the way to the Moon!`;
       el.readyMedal.textContent = save.moon
         ? 'You reached the Moon! Go for records and medals.'
         : m ? `Next medal: ${m.name} (${medalText(m)}) +${formatInt(m.reward)}` : '';
@@ -249,6 +263,15 @@ export function createUI(handlers) {
       $('daily-sub').textContent = st.day > 1 ? `${st.day} days in a row! Keep the streak going.` : 'Come back every day. Bigger chest each day in a row!';
       $('daily-amt').textContent = `+${formatInt(st.reward)} coins`;
       show('daily');
+    },
+    // Welcome back: what the farmer built overnight (with today's chest, if any).
+    built(prize, chest) {
+      const pic = $('built-pic');
+      if (prize.kind === 'launcher') upgradeIcon(pic, 'launcher', prize.level);
+      else upgradeIcon(pic, 'bank', 1);
+      $('built-name').textContent = prize.name;
+      $('built-chest').textContent = chest ? `+ ${formatInt(chest.reward)} coins from today's chest` : '';
+      show('built');
     },
     // Clears everything that floats: the landing belongs to Pip and the coins.
     quiet() {

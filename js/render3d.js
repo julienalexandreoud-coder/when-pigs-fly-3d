@@ -304,7 +304,7 @@ export function createRenderer(canvas) {
     const farmVisible = cam.x - viewW < 80 && cam.y < 500;
     const ready = s.mode === 'ready';
     const seat = farm.update({
-      tier: s.tiers.launcher || 0, pull: ready ? s.pull : s.launchKick, t: s.t, cheer: s.farmerCheer, visible: farmVisible,
+      tier: s.tiers.launcher || 0, pull: ready ? s.pull : s.launchKick, t: s.t, cheer: s.farmerCheer, visible: farmVisible, building: s.building, tall: view.H > view.W,
     });
 
     // Sky objects.

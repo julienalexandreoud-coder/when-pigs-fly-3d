@@ -28,9 +28,15 @@ test('a default flight lands, ends and reports sane numbers', () => {
 });
 
 test('better wings glide farther from the same launch', () => {
-  const low = fly(computeStats({ launcher: 3, wings: 0 }), autopilot);
-  const high = fly(computeStats({ launcher: 3, wings: 6 }), autopilot);
-  assert.ok(high.distance > low.distance * 1.3, `${high.distance} vs ${low.distance}`);
+  // The middle of several worlds: one single world can end in a pond.
+  const pilot = (f) => (f.t < 6 ? { pitch: 1, boost: true } : autopilot(f));
+  const middle = (wings) => {
+    const gear = computeStats({ launcher: 2, rocket: 2, tank: 2, wings });
+    return [1, 2, 3, 4, 5, 6, 7, 8, 9].map((seed) => fly(gear, pilot, { power: 1 }, seed).distance).sort((a, b) => a - b)[4];
+  };
+  const low = middle(0);
+  const high = middle(6);
+  assert.ok(high > low * 1.3, `${high} vs ${low}`);
 });
 
 test('boosting burns fuel and climbs higher than not boosting', () => {

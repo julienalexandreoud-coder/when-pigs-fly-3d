@@ -148,7 +148,7 @@ body:has(.hint:not(.hidden)) .controls { visibility: hidden; } /* one line of he
 .plan small .coin-icon { width: 15px; height: 15px; margin: 0 0 0 8px; }
 .chips { gap: 8px; }
 .modal .chip { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 14px; padding: 4px 8px; min-width: 84px; font-size: 13px; }
-.chip canvas { width: 56px; height: 56px; border-radius: 10px; background: #e9f7ff; }
+.chip canvas { width: 56px; max-width: 100%; height: auto; border-radius: 10px; background: #e9f7ff; }
 .modal .chip { flex: 0 1 104px; min-width: 0; white-space: normal; text-align: center; line-height: 1.1; }
 .chips { flex-wrap: nowrap; }
 .modal .chip.more { justify-content: center; min-width: 0; color: #7a6585; }
@@ -185,11 +185,11 @@ body:has(.hint:not(.hidden)) .controls { visibility: hidden; } /* one line of he
   .six-seven { top: 104px; left: 74%; }
   .six-seven b { font-size: 44px; }
   .six-seven .hand { font-size: 30px; }
-  .chip canvas { width: 44px; height: 44px; }
+  .chip canvas { width: 44px; }
   .modal .chip { font-size: 12px; padding: 3px 5px; }
   #results .card {
-    grid-template-columns: 1.1fr 1fr; padding: 10px 14px 12px; align-items: start; row-gap: 6px; grid-template-rows: auto auto auto 1fr auto;
-    grid-template-areas: "title title" "lines plan" "lines goal" "total extra" "total actions" "foot foot";
+    grid-template-columns: 1.1fr 1fr; padding: 10px 14px 12px; align-items: start; row-gap: 6px; grid-template-rows: auto auto auto auto 1fr auto auto;
+    grid-template-areas: "title title" "lines plan" "lines goal" "lines extra" "total extra" "total actions" "foot foot";
   }
   #results .card h2 { font-size: 24px; padding: 4px 20px 1px; }
   #results .plan { grid-area: plan; padding: 6px 8px; }
@@ -203,6 +203,7 @@ body:has(.hint:not(.hidden)) .controls { visibility: hidden; } /* one line of he
   .mg-text, .ready:not(.first) .mg-text { display: none; }
   #results .card { row-gap: 4px; padding-top: 6px; }
   #results .lines li { padding: 2px 7px 1px; }
+  #results .lines li .d { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #results .btn.yeet { min-height: 42px; }
 }
 
@@ -248,3 +249,24 @@ body:has(.hint:not(.hidden)) .controls { visibility: hidden; } /* one line of he
 .hud-tl { min-width: 158px; align-items: flex-start; }
 .hud-tl .hud-stats { min-width: 100%; }
 .hud-tl .goal-chip { width: 160px; }
+
+/* ---------- next stop: name and height beside the bar on the right ---------- */
+.moonbar .stop-name { position: absolute; right: 34px; top: 1px; padding: 3px 9px 2px; background: var(--hud); color: var(--plum); border: 2px solid var(--plum); border-radius: 10px; font-family: var(--display); font-size: 14px; line-height: 1.05; text-align: right; white-space: nowrap; }
+.moonbar .stop-name b { display: block; font-weight: 400; color: var(--hot-d); }
+.mg-label, .ready:not(.first) .mg-label { white-space: nowrap; }
+.moon-goal, .ready:not(.first) .moon-goal { grid-template-columns: auto minmax(60px, 1fr); }
+@media (orientation: portrait) and (max-width: 700px) {
+  .mg-label, .ready:not(.first) .mg-label { font-size: 17px; }
+}
+
+/* ---------- built overnight ---------- */
+.built-card { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.built-card canvas { width: 168px; height: 168px; border: 3px solid var(--plum); border-radius: 22px; background: #e9f7ff; }
+.built-name { font-family: var(--display); font-weight: 400; font-size: 32px; line-height: 1; color: var(--hot); }
+.built-chest { font-size: 15px; color: var(--plum); min-height: 1em; }
+.built-chest:empty { display: none; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .built-card { display: grid; grid-template-columns: auto 1fr; column-gap: 18px; row-gap: 4px; }
+  .built-card h2 { grid-column: 1 / -1; justify-self: center; }
+  .built-card canvas { grid-row: 2 / span 4; width: 132px; height: 132px; }
+}

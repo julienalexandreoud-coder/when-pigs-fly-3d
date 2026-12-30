@@ -103,13 +103,20 @@ try {
     const snap = () => shots.push(out.toDataURL('image/jpeg', 0.7));
     // Seconds of each flight to jump over (off the record), so the last clips
     // show the high sky and space.
-    const SKIP = [0, 0, 30];
+    const SKIP = [0, 0, 12];
+    // The autopilot does not flap, so it never gets to space by itself: the
+    // last clip starts there, on the way up with a full tank.
+    const inSpace = () => {
+      const f = wpf.state.flight;
+      Object.assign(f, { y: 7000, vx: 130, vy: 150, fuel: f.fuelMax });
+      wpf.step(1.5);
+    };
     for (let i = 0; i < GEAR.length; i++) {
       if (i) {
         // White flash over the cut (pausing the recorder breaks the file length).
         await fade(1);
         wpf.tiers(GEAR[i]);
-        if (SKIP[i]) { wpf.launch(); wpf.autoplay(true); wpf.step(SKIP[i]); }
+        if (SKIP[i]) { wpf.launch(); wpf.autoplay(true); wpf.step(SKIP[i]); inSpace(); }
         await wait(120);
         await fade(0);
       }

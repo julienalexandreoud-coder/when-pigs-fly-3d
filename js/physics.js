@@ -20,11 +20,11 @@ const FLARE_MIN_SPEED = 7;
 const FLARE_KEEP = 0.88;
 // Bounces are limited per flight (more with the Bouncy Belly) and each one
 // keeps less speed than the last, so bouncing can't carry a flight forever.
-const FLARE_BASE = 3;
+const FLARE_BASE = 2;
 const FLARE_DECAY = 0.12;
-const FLARE_MAX = 5;
+const FLARE_MAX = 4;
 export const flareLimit = (stats) => Math.min(FLARE_MAX, FLARE_BASE + Math.floor((stats.tiers.belly || 0) / 2));
-export const flaresLeft = (f) => Math.max(0, flareLimit(f.stats) - f.flares);
+export const flaresLeft = (f) => Math.max(0, (f.maxBounces ?? flareLimit(f.stats)) - f.flares);
 const FLARE_ANGLE = 0.6;
 const HOP_MIN_SPEED = 8;
 // Flapping: holding "fly up" makes Pip flap and really climb, on a small
@@ -36,13 +36,17 @@ const FLAP_ACC = 17;
 const FLAP_MAX_CLIMB = 16;
 const FLAP_ANGLE = 0.75;
 // Holding with a rocket aims a little flatter, so the speed goes forward too.
-const ROCKET_ANGLE = 0.55;
-// Every full flip kicks the pig forward a little.
+const ROCKET_ANGLE = 0.75;
+// Every full flip kicks the pig forward a little, each one less than the last
+// (holding the button without power must not fly loops forever).
 const FLIP_KICK = 7;
 const FLIP_KICK_FRAC = 0.05;
+const FLIP_FADE = 0.6;
+const SLICK_DRAG = 0.25;
 
-// `starterBlasts`: surprise TNT blasts off the ground for a new player's first flights.
-export function createFlight(stats, { power = 1, perfect = false, golden = false, starterBlasts = 0 } = {}) {
+// `starterBlasts`: surprise TNT blasts off the ground for a new player's first
+// flights; `maxBounces` keeps the very first flight short (js/starter.js).
+export function createFlight(stats, { power = 1, perfect = false, golden = false, starterBlasts = 0, maxBounces = null } = {}) {
   const speed = stats.launchSpeed * power * (perfect ? PERFECT_BONUS : 1);
   const fuelMax = stats.thrust > 0 ? stats.fuel * (golden ? 2 : 1) : 0;
   return {
@@ -98,6 +102,9 @@ export function createFlight(stats, { power = 1, perfect = false, golden = false
     upHeld: false,
     flares: 0,
     starterBlasts,
+    maxBounces,
+    crateState: null,
+    slick: 0, // seconds without most of the air drag (after the mega blast)
     tnts: 0,
     gifts: 0,
     doubleUntil: -9,
@@ -126,7 +133,7 @@ function countFlips(f, dTheta) {
   if (Math.abs(f.rotAcc) >= TWO_PI) {
     f.rotAcc -= Math.sign(f.rotAcc) * TWO_PI;
     f.flips += 1;
-    const kick = FLIP_KICK + FLIP_KICK_FRAC * Math.hypot(f.vx, f.vy);
+    const kick = (FLIP_KICK + FLIP_KICK_FRAC * Math.hypot(f.vx, f.vy)) * FLIP_FADE ** (f.flips - 1);
     f.vx += Math.cos(f.angle) * kick;
     f.vy += Math.sin(f.angle) * kick;
     setFace(f, 'happy', 0.8);
@@ -176,7 +183,7 @@ function stepAir(f, input, dt, world) {
     f.vy = f.vx * sn + f.vy * c;
     f.vx = vx;
     // Drag, integrated implicitly so it stays stable at any speed.
-    const k = rho * (st.cdBody + st.qL * (st.K * cl * cl + 1.2 * brake * brake));
+    const k = (f.slick > 0 ? SLICK_DRAG : 1) * rho * (st.cdBody + st.qL * (st.K * cl * cl + 1.2 * brake * brake));
     const damp = 1 / (1 + k * s * dt);
     f.vx *= damp;
     f.vy *= damp;
@@ -385,6 +392,7 @@ export function stepFlight(f, input, dt, world) {
   f.upHeld = input.pitch > 0;
   f.hitCd = Math.max(0, f.hitCd - dt);
   f.dizzy = Math.max(0, f.dizzy - dt);
+  f.slick = Math.max(0, f.slick - dt);
   f.faceT -= dt;
   if (f.faceT <= 0 && f.face !== 'splat') f.face = f.boosting ? 'determined' : 'normal';
   if (f.abduct) {
@@ -398,6 +406,15 @@ export function stepFlight(f, input, dt, world) {
   if (f.done) return;
   track(f);
   if (f.t > MAX_FLIGHT_TIME) end(f, 'landed');
+}
+
+// Falling from high up plays faster, so the way down never gets boring.
+const WARP_FROM = 200;
+const WARP_PER = 300;
+const WARP_MAX = 6;
+export function fallWarp(f) {
+  if (f.vy >= 0 || f.fuel > 0 || f.grounded || f.abduct || f.y <= WARP_FROM) return 1;
+  return Math.min(WARP_MAX, 1 + (f.y - WARP_FROM) / WARP_PER);
 }
 
 // Glide at the best lift-to-drag angle, never boost (used by "Skip").

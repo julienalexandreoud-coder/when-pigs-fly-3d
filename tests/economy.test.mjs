@@ -51,9 +51,9 @@ test('long glides pay less per metre past 2 km', () => {
 });
 
 test('medals are awarded once and the Moon medal needs the Moon', () => {
-  const got = newMedals(summary({ maxAlt: 1200, distance: 600, topSpeed: 50 }), []);
+  const got = newMedals(summary({ maxAlt: 1100, distance: 600, topSpeed: 50 }), []);
   assert.deepEqual(got.map((m) => m.id).sort(), ['a100', 'a1k', 'a500', 'd500', 's150'].sort());
-  assert.equal(newMedals(summary({ maxAlt: 1200 }), got.map((m) => m.id)).length, 0);
+  assert.equal(newMedals(summary({ maxAlt: 1100 }), got.map((m) => m.id)).length, 0);
   assert.ok(newMedals(summary({ maxAlt: MOON_ALT, moon: true }), []).some((m) => m.id === 'moon'));
   assert.equal(nextMedal(['a100'], 'alt').id, 'a500');
   assert.equal(MEDALS.filter((m) => m.id === 'moon').length, 1);

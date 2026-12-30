@@ -44,7 +44,8 @@ function barn(b) {
   b.add(G.box(), '#c8925e', mat(-8.5, 2.1, 2, 0, 0, 0, [3.6, 1.4, 0.18]));
 }
 
-function signText() {
+// Painted board text: big line, small line.
+function boardText(big, small, w, h, smallSize = 18) {
   const cv = document.createElement('canvas');
   cv.width = 256;
   cv.height = 100;
@@ -52,17 +53,52 @@ function signText() {
   g.fillStyle = '#c8925e';
   g.fillRect(0, 0, 256, 100);
   g.fillStyle = '#3a2230';
-  g.font = '900 38px "Trebuchet MS", system-ui, sans-serif';
+  g.font = `900 ${big.length > 8 ? 32 : 38}px "Trebuchet MS", system-ui, sans-serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText('MOON ➜', 128, 42);
-  g.font = '800 18px "Trebuchet MS", system-ui, sans-serif';
-  g.fillText('384,400 km', 128, 78);
+  g.fillText(big, 128, 42);
+  g.font = `800 ${smallSize}px "Trebuchet MS", system-ui, sans-serif`;
+  g.fillText(small, 128, 78);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.3), new THREE.MeshBasicMaterial({ map: tex }));
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));
+}
+
+function signText() {
+  const m = boardText('MOON ➜', '384,400 km', 3.4, 1.3);
   m.position.set(-8.5, 2.1, 2.1);
   return m;
+}
+
+// Beside the launcher; phones held upright see less to the side.
+const SITE_AT = { wide: [5.6, HILL, -7], tall: [2.9, HILL, -9.5] };
+const SITE = {
+  cloth: '#3f8fd6', patch: '#ffd23f', rope: '#f3e2bd', pole: '#b9804c', board: '#d9a868',
+};
+// The farmer's overnight build: something big under a cloth inside a scaffold,
+// with a sign that says when to come back (js/overnight.js). Modelled in
+// Blender (tools/blender/props.py).
+function buildingSite() {
+  const grp = new THREE.Group();
+  const cloth = toyMaterial({ rim: 0.3, roughness: 0.9 });
+  for (const n of ['cloth', 'scaffold']) {
+    const m = new THREE.Mesh(paintedPart(n, SITE), cloth);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    grp.add(m);
+  }
+  const text = boardText('READY', 'TOMORROW!', 2.7, 1.05, 32);
+  text.position.set(0, 1.35, 2.72);
+  const board = new THREE.Mesh(new THREE.CapsuleGeometry(0.62, 1.75, 6, 18), plain('#c8925e', 0.8));
+  board.rotation.z = Math.PI / 2;
+  board.scale.z = 0.1;
+  board.position.set(0, 1.35, 2.63);
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.5, 12), DARK_WOOD);
+  post.position.set(0, 0.6, 2.55);
+  grp.add(board, text, post);
+  grp.rotation.y = -0.15;
+  grp.scale.setScalar(0.85);
+  return grp;
 }
 
 function windmill() {
@@ -365,6 +401,8 @@ export function createFarm(scene) {
   scene.add(mill);
   const man = farmer();
   scene.add(man);
+  const site = buildingSite();
+  scene.add(site);
   let launcher = null;
   let tierNow = -1;
   const seat = new THREE.Vector3();
@@ -384,10 +422,12 @@ export function createFarm(scene) {
   return {
     group: grp,
     // Returns the pig's seat position in world space for the pull amount.
-    update({ tier, pull, t, cheer, visible }) {
+    update({ tier, pull, t, cheer, visible, building, tall }) {
       grp.visible = visible;
       mill.visible = visible;
       man.visible = visible;
+      site.visible = visible && Boolean(building);
+      site.position.set(...SITE_AT[tall ? 'tall' : 'wide']);
       if (!visible) return seat;
       setTier(tier);
       launcher.userData.animate(pull, t);

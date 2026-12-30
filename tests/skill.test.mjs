@@ -144,16 +144,14 @@ test('early flights end soon after touching down (no long slide)', () => {
 
 test('coin rushes and gift boxes appear on the pig path and can be collected', async () => {
   const { updateRush, RUSH_EVERY } = await import('../js/rush.js');
-  const world = createWorld(7);
+  const world = createWorld(5);
   const f = createFlight(computeStats({ launcher: 4, wings: 3 }), { power: 1 });
   const kinds = [];
-  let coinsFromRush = 0;
   for (let i = 0; i < 120 * 60 && !f.done; i++) {
     const inp = autopilot(f);
     const k = updateRush(f, world, STEP, () => 0.99);
     if (k) kinds.push(k);
     stepFlight(f, inp, STEP, world);
-    for (const e of f.events) if (e.type === 'gift') coinsFromRush += 1;
     f.events.length = 0;
   }
   assert.ok(kinds.length >= 1, 'something spawned');
@@ -178,7 +176,7 @@ test('double-coins gift doubles coin value for a while', async () => {
 });
 
 test('starter TNT turns a new player first touchdown into a long flight', () => {
-  const plain = fly((f) => ({ pitch: 0, boost: false }));
+  const plain = fly(() => ({ pitch: 0, boost: false }));
   const world = createWorld(7);
   const f = createFlight(computeStats({}), { power: 0.9, starterBlasts: 2 });
   for (let i = 0; i < 120 * 120 && !f.done; i++) {
@@ -233,7 +231,7 @@ test('bounces are limited per flight and each one is weaker', async () => {
   const { flareLimit } = await import('../js/physics.js');
   const f = fly(glider);
   assert.equal(f.flares, flareLimit(f.stats));
-  assert.equal(flareLimit(computeStats({})), 3);
+  assert.equal(flareLimit(computeStats({})), 2);
   assert.ok(flareLimit(computeStats({ belly: 5 })) <= 5);
   const speeds = [];
   const world = createWorld(7);

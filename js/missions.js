@@ -72,13 +72,13 @@ export const KINDS = Object.freeze({
     text: () => 'Surf on an airplane',
     value: (s) => s.surfs,
     target: () => 1,
-    when: (c) => c.best.alt >= 1500,
+    when: (c) => c.best.alt >= 1200,
   },
   abduct: {
     text: () => 'Get abducted by a UFO',
     value: (s) => s.abductions,
     target: () => 1,
-    when: (c) => c.best.alt >= 3500,
+    when: (c) => c.best.alt >= 3000,
   },
 });
 

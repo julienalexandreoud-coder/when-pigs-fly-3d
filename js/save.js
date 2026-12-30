@@ -11,6 +11,7 @@ const TIPS = ['launch', 'pitch', 'boost', 'skip', 'hold', 'flare'];
 
 const num = (n, max = MAX_COINS) => (Number.isFinite(n) && n >= 0 ? Math.min(n, max) : 0);
 const int = (n, max) => Math.floor(num(n, max));
+const day = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
 
 export const DEFAULT_SAVE = sanitize({});
 
@@ -26,9 +27,17 @@ function sanitizeMissions(raw) {
   return { level: int(src.level, 1e6), seed: int(src.seed, 2 ** 31) || 1, active: unique };
 }
 
+// The farmer's overnight build (js/overnight.js): the day he started and the
+// launcher level the last results card promised (one above the last = coins).
+function sanitizeBuild(raw) {
+  const b = raw && typeof raw === 'object' ? raw : {};
+  const since = day(b.since);
+  return Object.freeze({ since, level: since ? Math.min(int(b.level, 99), maxLevel(upgradeById('launcher')) + 1) : 0 });
+}
+
 function sanitizeDaily(raw) {
   const d = raw && typeof raw === 'object' ? raw : {};
-  const last = typeof d.last === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.last) ? d.last : '';
+  const last = day(d.last);
   return Object.freeze({ last, streak: last ? Math.min(int(d.streak, 99), 7) : 0 });
 }
 
@@ -60,6 +69,7 @@ export function sanitize(raw) {
     muted: src.muted === true,
     tips: Object.freeze(tips),
     daily: sanitizeDaily(src.daily),
+    build: sanitizeBuild(src.build),
   };
   const missions = fillMissions(sanitizeMissions(src.missions), missionCtx(base));
   return Object.freeze({ ...base, missions });
