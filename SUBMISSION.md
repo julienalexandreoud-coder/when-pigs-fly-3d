@@ -1,10 +1,10 @@
 # When Pigs Fly: CrazyGames submission kit
 
 Upload: `dist/when-pigs-fly-crazygames.zip` (built with `npm run pack`; `index.html` at the root, HTML5 + Three.js r170 bundled in `vendor/`, fonts bundled in `fonts/`, no external assets besides the CrazyGames SDK)
-Covers: to be made with the new name (see HANDOFF.md). Videos: `videos/v3/`
+Covers: `covers/v3/`. Videos: `videos/v3/`
 
 ## Listing
-- **Title:** to be decided; both earlier names are used up (see HANDOFF.md)
+- **Title:** When Pigs Fly
 - **Category:** Casual (the same category as Nana to the Moon). Tags: one button, launch, upgrade, flying, 3d, funny,
   animals, mobile
 - **Short description:** One-button launcher: yeet Pip the pig to the Moon! Hold to fly up, let go to glide, upgrade and go again.
@@ -49,4 +49,4 @@ Covers: to be made with the new name (see HANDOFF.md). Videos: `videos/v3/`
 - `npm run serve` then open http://localhost:8770 (`?debug` exposes `window.wpf`; add `&sandbox` for a memory-only save)
 - `npm test` runs the unit tests (physics, world, economy, save, missions, launch meter)
 - `npm run balance` simulates players who hold, tap, play well or do nothing
-- Covers: open `tools/cover3d.html?w=1920&h=1080` (also 800×1200 and 800×800) or render them headless, see README
+- Covers and videos: `node tools/cover-final.mjs`, `node tools/preview-film.mjs landscape|portrait`, see README

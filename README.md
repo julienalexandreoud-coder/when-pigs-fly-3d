@@ -14,9 +14,10 @@ npm run stats    # play stats of the last 7 days: where players leave, playtime,
 npm run pack     # one upload zip per portal in dist/ (see PUBLISHING.md)
 ```
 
-Covers are rendered from `tools/cover3d.html` with headless Edge, for example:
+Covers and preview videos are made from the game's own models:
 ```bash
-msedge --headless=new --hide-scrollbars --window-size=1920,1080 --use-angle=d3d11 --virtual-time-budget=8000 --screenshot=covers/cover-landscape-1920x1080.png "http://localhost:8771/tools/cover3d.html?w=1920&h=1080"
+node tools/cover-final.mjs               # three covers in covers/v3 (about 10 s)
+node tools/preview-film.mjs landscape    # videos/v3/preview-landscape.mp4 (about a minute, needs ffmpeg); also: portrait
 ```
 
 ## Layout
@@ -27,4 +28,4 @@ msedge --headless=new --hide-scrollbars --window-size=1920,1080 --use-angle=d3d1
 - Presentation: `js/render.js`, `js/camera.js`, `js/fx.js`, `js/juice.js`, `js/three/*` (pig, farm, sky objects, scenery, shop pictures),
   `js/audio.js` (WebAudio synth), `js/ui.js` + `js/panels.js` (DOM screens), `js/input.js`
 - Glue: `js/main.js` (state machine and loop), `js/sdk.js` (CrazyGames SDK wrapper), `js/bot.js` (balance bot / autoplay)
-- Tools: `tools/session-sim.mjs` (how real players play), `tools/balance-sim.mjs` (old autoplay bot, `npm run balance:bot`), `tools/cover3d.html`, `tools/serve.mjs`, `tools/pack.ps1`
+- Tools: `tools/session-sim.mjs` (how real players play), `tools/balance-sim.mjs` (old autoplay bot, `npm run balance:bot`), `tools/cover-final.*` (covers), `tools/preview-film.mjs` (videos), `tools/serve.mjs`, `tools/pack.ps1`

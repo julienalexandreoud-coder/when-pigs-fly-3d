@@ -1,0 +1,241 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>cover</title>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.min.js" } }</script>
+<link rel="stylesheet" href="../css/logo.css" />
+<style>
+  @font-face { font-family: 'Bangers'; src: url('../fonts/bangers.woff2') format('woff2'); }
+  html, body { margin: 0; overflow: hidden; background: #000; }
+  #out { position: fixed; left: 0; top: 0; display: block; }
+  .brand { position: fixed; transform: translate(-50%, -50%) rotate(-2deg); }
+  /* The Moon stands behind Pip on the cover, so the logo does without its own. */
+  .brand .l-moon { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="out"></canvas>
+<div class="brand"><div class="wpf-logo" id="logo"></div></div>
+<script type="module">
+// Store covers from the game's own models, sky and logo. One table of places
+// per size (shares of the picture), everything frozen: same input, same picture.
+// Render with: node tools/cover-final.mjs
+import { THREE, hash01 } from '../js/three/kit.js';
+import { createSky } from '../js/three/sky3d.js';
+import { createGround } from '../js/three/ground3d.js';
+import { createPig } from '../js/three/pig3d.js';
+import { createWorld } from '../js/world.js';
+import { skinById } from '../js/upgrades.js';
+import { logoHTML } from '../js/logo.js';
+
+const q = new URLSearchParams(location.search);
+const W = Number(q.get('w') || 1920);
+const H = Number(q.get('h') || 1080);
+
+// x, y: centre as share of width and height. r, size: share of the height
+// (wide) or the width (square, tall). blast: where Pip came from.
+const LAYOUTS = {
+  wide: { unit: H, hero: { x: 0.37, y: 0.49, size: 0.66 }, moon: { x: 0.42, y: 0.44, r: 0.47 }, blast: { x: 0.02, y: 0.98, r: 0.36 }, logo: { x: 0.79, y: 0.4, size: 0.245 }, hills: 0.2 },
+  square: { unit: W, hero: { x: 0.52, y: 0.35, size: 0.62 }, moon: { x: 0.58, y: 0.36, r: 0.4 }, blast: { x: 0.03, y: 0.9, r: 0.27 }, logo: { x: 0.66, y: 0.775, size: 0.15 }, hills: 0.16 },
+  tall: { unit: W, hero: { x: 0.53, y: 0.36, size: 0.82 }, moon: { x: 0.6, y: 0.35, r: 0.5 }, blast: { x: 0.03, y: 0.82, r: 0.34 }, logo: { x: 0.6, y: 0.775, size: 0.225 }, hills: 0.13 },
+};
+const L = LAYOUTS[W > H * 1.2 ? 'wide' : H > W * 1.2 ? 'tall' : 'square'];
+const U = L.unit;
+// Pip exactly as in flight 2: feather wings and the first rockets.
+const GEAR = { wings: 0, rocket: 2, helmet: 0 };
+
+const out = document.getElementById('out');
+out.width = W; out.height = H;
+const g = out.getContext('2d');
+
+const gl = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+gl.setPixelRatio(1);
+gl.shadowMap.enabled = true;
+gl.shadowMap.type = THREE.PCFSoftShadowMap;
+
+function lights(scene, dir, hemi = 1.5, sun = 2.4) {
+  scene.add(new THREE.HemisphereLight('#e3f2ff', '#b98aa0', hemi));
+  const s = new THREE.DirectionalLight('#fff3dc', sun);
+  s.position.set(...dir);
+  s.castShadow = true;
+  s.shadow.mapSize.set(2048, 2048);
+  s.shadow.normalBias = 0.03;
+  Object.assign(s.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.1, far: 40 });
+  scene.add(s, s.target);
+  return s;
+}
+
+function shoot(scene, camera, w, h) {
+  gl.setSize(w, h, false);
+  gl.setClearColor(0x000000, 0);
+  gl.render(scene, camera);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c.getContext('2d').drawImage(gl.domElement, 0, 0);
+  return c;
+}
+
+// ---------- 1. the game's sky, mountains and fields, soft and light ----------
+function backdrop() {
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog('#dff4ff', 300, 2600);
+  scene.add(new THREE.HemisphereLight('#e3f2ff', '#7a9a5a', 1.5));
+  const sun = new THREE.DirectionalLight('#fff3dc', 2.4);
+  sun.position.set(0.35, 0.85, 0.4);
+  scene.add(sun);
+  const world = createWorld(20260925);
+  const sky = createSky(scene);
+  const ground = createGround(scene);
+  const camera = new THREE.PerspectiveCamera(46, W / H, 0.5, 30000);
+  camera.position.set(420, 120, 90);
+  camera.lookAt(420, 120 + (0.5 - L.hills) * 420, -500);
+  for (let i = 0; i < 10; i++) ground.update(world.terrain, 60, 800, true);
+  sky.update(camera.position, 330, 10, 10, scene.fog);
+  sky.moon.visible = false;
+  scene.traverse((o) => { if (o.isMesh && o.material.color?.getHexString() === 'fff4c4') o.visible = false; }); // the sun: labels go there
+  camera.updateMatrixWorld();
+  return shoot(scene, camera, W, H);
+}
+g.filter = `blur(${U * 0.0035}px) saturate(1.12)`;
+g.drawImage(backdrop(), -U * 0.02, -U * 0.02, W + U * 0.04, H + U * 0.04);
+g.filter = 'none';
+const air = g.createLinearGradient(0, 0, 0, H);
+air.addColorStop(0, 'rgba(20,120,250,0.6)');
+air.addColorStop(0.6, 'rgba(90,190,255,0.25)');
+air.addColorStop(1, 'rgba(255,255,255,0)');
+g.fillStyle = air;
+g.fillRect(0, 0, W, H);
+
+const px = (p) => [p.x * W, p.y * H];
+
+// ---------- 2. the game's Moon, pale, as a quiet disc behind Pip ----------
+{
+  const scene = new THREE.Scene();
+  lights(scene, [-5, 6, 6], 1.15, 1.7);
+  const moon = createSky(new THREE.Scene()).moon;
+  moon.position.set(0, 0, 0);
+  moon.scale.setScalar(1);
+  moon.rotation.set(0, 0.4, 0);
+  moon.visible = true;
+  scene.add(moon);
+  moon.updateMatrixWorld(true);
+  const body = new THREE.Box3();
+  moon.traverse((o) => { if (!o.isMesh) return; if (o.material.transparent) o.visible = false; else body.expandByObject(o); });
+  const ball = { center: body.getCenter(new THREE.Vector3()) };
+  const half = body.getSize(new THREE.Vector3()).x / 2;
+  const camera = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, 100);
+  camera.position.set(ball.center.x, ball.center.y, 20);
+  const [x, y] = px(L.moon);
+  const r = L.moon.r * U;
+  const glow = g.createRadialGradient(x, y, r * 0.9, x, y, r * 1.25);
+  glow.addColorStop(0, 'rgba(255,250,224,0.42)');
+  glow.addColorStop(1, 'rgba(255,250,224,0)');
+  g.fillStyle = glow;
+  g.fillRect(0, 0, W, H);
+  g.drawImage(shoot(scene, camera, Math.round(r * 2), Math.round(r * 2)), x - r, y - r);
+  g.fillStyle = 'rgba(255,238,190,0.16)';
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+}
+
+// ---------- 3. blast and smoke trail, from the corner up to Pip ----------
+const [hx, hy] = px(L.hero);
+const [bx, by] = px(L.blast);
+const R = L.blast.r * U;
+function star(outer, inner, n, color, turn, seed) {
+  g.fillStyle = color;
+  g.beginPath();
+  for (let i = 0; i < n * 2; i++) {
+    const a = turn + (i / (n * 2)) * Math.PI * 2;
+    const r = (i % 2 ? inner : outer) * (0.88 + hash01(i, seed, 5) * 0.24);
+    g.lineTo(bx + Math.cos(a) * r, by + Math.sin(a) * r);
+  }
+  g.closePath();
+  g.fill();
+}
+star(R * 1.3, R * 0.8, 13, '#ff5a1f', 0.1, 1);
+star(R * 1.05, R * 0.66, 12, '#ff9f1c', 0.3, 2);
+star(R * 0.8, R * 0.5, 11, '#ffd23f', 0.5, 3);
+{
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight('#ffffff', '#f4bd8a', 2.5));
+  const sun = new THREE.DirectionalLight('#fff6e6', 1.5);
+  sun.position.set(0.3, 1, 0.7);
+  scene.add(sun);
+  const camera = new THREE.OrthographicCamera(0, W, H, 0, -3000, 3000);
+  const ball = new THREE.IcosahedronGeometry(1, 4);
+  const puff = (x, y, r, color, z) => {
+    const m = new THREE.Mesh(ball, new THREE.MeshLambertMaterial({ color }));
+    m.position.set(x, H - y, z);
+    m.scale.setScalar(r);
+    scene.add(m);
+  };
+  // Trail: a curve from the blast to the rocket's nozzle, thick to thin.
+  const N = 46;
+  const S = U * L.hero.size;
+  const end = [hx - S * 0.6, hy - S * 0.2];
+  const bend = [bx + (end[0] - bx) * 0.15 + S * 0.12, end[1] + (by - end[1]) * 0.42];
+  for (let i = 0; i < N; i++) {
+    const k = i / (N - 1);
+    const at = (a, b, c) => (1 - k) ** 2 * a + 2 * k * (1 - k) * b + k * k * c;
+    const wide = R * (0.3 * (1 - k) + 0.07);
+    const jig = (seed) => (hash01(i, seed) - 0.5) * wide * 1.3;
+    puff(at(bx, bend[0], end[0]) + jig(61), at(by, bend[1], end[1]) + jig(62), wide * (0.55 + hash01(i, 63) * 0.4), k > 0.88 ? '#ffd07a' : '#ffffff', hash01(i, 64) * 60 - 200);
+  }
+  for (let i = 0; i < 26; i++) {
+    const a = -Math.PI * 0.62 + (i / 25) * Math.PI * 0.75;
+    const d = R * (0.5 + hash01(i, 71) * 0.34);
+    puff(bx + Math.cos(a) * d, by + Math.sin(a) * d, R * (0.1 + hash01(i, 72) * 0.13), i % 4 ? '#fff6e8' : '#ffd99c', 100 + i * 5);
+  }
+  g.drawImage(shoot(scene, camera, W, H), 0, 0);
+}
+
+// ---------- 4. Pip: turned to the viewer, screaming, rocket burning ----------
+{
+  const scene = new THREE.Scene();
+  lights(scene, [2.5, 6, 6.5]);
+  const rim = new THREE.DirectionalLight('#ffe0a8', 1.6);
+  rim.position.set(-6, -1, -2);
+  scene.add(rim);
+  const pig = createPig();
+  // Frozen dice: the flame's flicker uses Math.random.
+  const dice = Math.random;
+  Math.random = () => 0.7;
+  pig.update({ skin: skinById('pink'), tiers: GEAR, face: 'scared', boosting: true, flapping: true, t: Number(q.get('t') || 0.302), squash: -0.05, flap: 1.1 });
+  Math.random = dice;
+  pig.root.rotation.set(0.16, Number(q.get('yaw') || -0.42), Number(q.get('tilt') || 0.42), 'ZXY');
+  scene.add(pig.root);
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+  camera.position.set(0, 0.1, 11.6);
+  camera.lookAt(0, 0.1, 0);
+  const s = Math.round(U * L.hero.size * 2.2);
+  const cut = shoot(scene, camera, s, s);
+  g.save();
+  g.shadowColor = 'rgba(255,255,255,0.75)';
+  g.shadowBlur = U * 0.03;
+  g.drawImage(cut, hx - s / 2, hy - s / 2);
+  g.restore();
+  g.drawImage(cut, hx - s / 2, hy - s / 2);
+}
+
+// ---------- 5. speed streaks at the edges, then the title ----------
+g.lineCap = 'round';
+const dir = Math.atan2(hy - by, hx - bx);
+for (const [x, y, len, w] of [[0.5, 0.97, 0.13, 0.006], [0.4, 0.93, 0.09, 0.005]]) {
+  g.strokeStyle = 'rgba(255,255,255,0.7)';
+  g.lineWidth = w * U;
+  g.beginPath();
+  g.moveTo(x * W, y * H);
+  g.lineTo(x * W + Math.cos(dir) * len * U, y * H + Math.sin(dir) * len * U);
+  g.stroke();
+}
+
+document.getElementById('logo').innerHTML = logoHTML();
+const brand = document.querySelector('.brand');
+Object.assign(brand.style, { left: `${L.logo.x * 100}%`, top: `${L.logo.y * 100}%`, fontSize: `${L.logo.size * U}px` });
+await document.fonts.load('100px Bangers');
+await document.fonts.ready;
+document.title = 'ready';
+</script>
+</body>
+</html>

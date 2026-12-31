@@ -10,11 +10,9 @@
 A rejected game gets no new version. A next try is a NEW entry, with a NEW name and visible improvements. Do not delete the old entries.
 
 ## Before submitting again
-- [ ] **Name** (owner decides): at most 35 characters, not used before. Exactly the same in the listing, on the logo in the game
-      (`js/logo.js`, `css/logo.css`, `<title>`, `.boot` in `index.html`) and on the covers. Last time the listing said
-      "Yeet to the Moon" while game and covers did not.
-- [ ] **Covers**: `covers/v2` shows the old pig from AI art and the old name. Make new ones from the game's own models. No text
-      but the name; keep the top-left corner free, the portal puts labels there.
+- [x] **Name**: the owner chose to keep "When Pigs Fly" (2026-12-31), the same in listing, game and covers.
+- [x] **Covers**: `covers/v3`, made only from the game's own models. `node tools/cover-final.mjs` makes them again (about 10 s);
+      places per size are one table in `tools/cover-final.html`.
 - [x] **Play stats** are on since 2026-12-31, see "Play stats" below. Change `BUILD` in `js/stats.js` on every upload.
 - [ ] Try it on a real phone. Only emulated phones were tested.
 
@@ -49,9 +47,9 @@ A rejected game gets no new version. A next try is a NEW entry, with a NEW name 
 ## Files
 - Build: `node tools/pack.mjs crazygames` -> `dist/when-pigs-fly-crazygames/` (`index.html` at the root, ~770 KB zipped,
   CrazyGames SDK v3, ads OFF in the crazygames adapter, as Basic Launch requires). Tests: `npm test`.
-- Preview videos (18 s, no sound, under the 10 MB upload cap): `videos/v3/preview-landscape.mp4` (1920x1080) and
-  `videos/v3/preview-portrait.mp4` (1080x1620). The portal wants 2:3 for portrait; the 9:16 file in `videos/v2` does not fit.
-  Re-record with the dev server on 8771: `node tools/record-video.mjs 1920 1080 videos/v3/preview-landscape.mp4 17`.
+- Preview videos (16 s, 30 pictures a second, no sound, first half second is the cover): `videos/v3/preview-landscape.mp4`
+  (1920x1080) and `videos/v3/preview-portrait.mp4` (1080x1620; the portal wants 2:3). Filmed picture by picture from the real
+  game: `node tools/preview-film.mjs landscape` (or `portrait`), about a minute each; the shots are a table in that file. Needs ffmpeg.
 - Characters: `tools/blender/characters.py` (crate and building site: `props.py`) writes `js/three/characters.data.js` (about 30 s):
   `blender -b --factory-startup -P tools/blender/characters.py -- js/three/characters.data.js`
 - Listing text: `SUBMISSION.md`.
