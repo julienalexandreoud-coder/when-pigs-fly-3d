@@ -15,8 +15,7 @@ A rejected game gets no new version. A next try is a NEW entry, with a NEW name 
       "Yeet to the Moon" while game and covers did not.
 - [ ] **Covers**: `covers/v2` shows the old pig from AI art and the old name. Make new ones from the game's own models. No text
       but the name; keep the top-left corner free, the portal puts labels there.
-- [ ] **Play stats** (owner decides): `js/stats.js` is wired but OFF. Create a Firebase Realtime Database, publish
-      `stats/database.rules.json`, put its address in `DB`. Without it, nobody can see where players leave.
+- [x] **Play stats** are on since 2026-12-31, see "Play stats" below. Change `BUILD` in `js/stats.js` on every upload.
 - [ ] Try it on a real phone. Only emulated phones were tested.
 
 ## What changed in this build
@@ -35,6 +34,17 @@ A rejected game gets no new version. A next try is a NEW entry, with a NEW name 
 - **Screens**: nothing covers Pip any more; one message at a time; Moon, mountains and sky redrawn; sharper on phones.
 - **Portal rules**: losing the focus pauses the game but no longer reports `gameplayStop`; the page shows its start picture
   before the SDK has loaded.
+
+## Play stats
+- Read them: `npm run stats` (7 days), or `node tools/stats-report.mjs 3 --build=2026-12-31a --skip=<your device id>`. Shows per
+  device type where new players leave, minutes played, height per flight, next-day return, frame rate and errors, each share
+  with its likely range. Plays from localhost are marked as tests and left out (`--test` shows only those).
+- Stored in the Firebase project `pattywagon-stats`, section `/pigs` (Patty Wagon itself uses `/e`, only test records so far).
+  Anyone can add records of the fixed shape, only the owner's login can read. Free plan.
+- Publish the rules only from here: `cd stats && firebase deploy --only database`. The older rules file in the patty-wagon folder does
+  not know `/pigs`; publishing that one would silently stop these stats.
+- Sent: random device id, visit number, device type, language, build, portal, and what happened (loaded, flight, result, purchase,
+  goal, minutes, frame rate, errors). No names, accounts or typed text.
 
 ## Files
 - Build: `node tools/pack.mjs crazygames` -> `dist/when-pigs-fly-crazygames/` (`index.html` at the root, ~770 KB zipped,

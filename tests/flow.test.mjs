@@ -1,13 +1,14 @@
 // First-session flow: the first upgrade offer, the launch camera, the modelled
-// characters and the (switched off) play stats.
+// characters and the play stats.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { DEFAULT_SAVE, update } from '../js/save.js';
 import { autoBuyPlan, nextPlan, FIRST_LINES } from '../js/economy.js';
 import { createCamera, snapToReady, updateCamera } from '../js/camera.js';
 import { HILL } from '../js/config.js';
 import { PARTS, DATA } from '../js/three/characters.data.js';
-import { createStats } from '../js/stats.js';
+import { createStats, isLocal } from '../js/stats.js';
 
 test('after flight 1 the offer is one launcher, one pair of wings and one rocket', () => {
   const p = nextPlan(update(DEFAULT_SAVE, { flights: 1, coins: 700 }));
@@ -82,7 +83,7 @@ function withBrowser(fn) {
 }
 
 test('stats are off without a database: nothing stored, nothing sent', () => withBrowser((sent, mem) => {
-  const s = createStats();
+  const s = createStats({ db: '' });
   s.start({});
   s.track('fly', 1);
   s.tick(600);
@@ -92,15 +93,26 @@ test('stats are off without a database: nothing stored, nothing sent', () => wit
   assert.equal(mem.size, 0);
 }));
 
+// The fields the published rules allow for this game (its own "pigs" section).
+const FIELDS = Object.keys(JSON.parse(readFileSync(new URL('../stats/database.rules.json', import.meta.url), 'utf8')).rules.pigs.e.$day.$id).filter((k) => !/^[.$]/.test(k));
+
+test('only our own computer counts as a test', () => {
+  for (const h of ['localhost', '127.0.0.1', '[::1]', '']) assert.ok(isLocal(h), h);
+  for (const h of ['games.crazygames.com', 'localhost.evil.com', 'jaorabun.itch.io']) assert.ok(!isLocal(h), h);
+});
+
 test('stats records fit the database rules', () => withBrowser((sent) => {
-  const s = createStats({ db: 'https://example.test' });
-  s.start({ mobile: true, lang: 'en-GB', goal: 2, returning: false });
+  const s = createStats({ db: 'https://example.test', mobile: true, lang: 'en-GB', platform: 'gamedistribution', test: true });
+  s.start({ goal: 2, returning: false });
   for (const e of ['fly', 'goal', 'learn', 'buy', 'result']) s.track(e, 'x'.repeat(200));
-  s.tick(61);
+  for (let t = 0; t < 61; t += 1) s.tick(1);
   s.error('boom');
   s.end();
-  assert.equal(sent.length, 9);
+  assert.deepEqual(sent.map((r) => r.t), ['load', 'open', 'fly', 'goal', 'learn', 'buy', 'result', ...(sent.some((r) => r.t === 'fps') ? ['fps'] : []), 'm', 'err', 'end']);
+  assert.deepEqual([sent[0].d, sent[0].l, sent[0].p, sent[0].k], ['m', 'en-GB', 'gamedist', 1]);
   for (const r of sent) {
+    assert.ok(Object.keys(r).every((k) => k === 'url' || FIELDS.includes(k)), `unknown field in ${r.t}`);
+    assert.equal(r.z, 1);
     assert.ok(r.t.length <= 8 && r.u.length <= 12 && r.s.length <= 12, r.t);
     assert.ok(r.v === undefined || typeof r.v === 'number' || r.v.length <= 120, r.t);
   }

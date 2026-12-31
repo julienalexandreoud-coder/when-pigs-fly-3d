@@ -26,7 +26,7 @@ import { starterFor, updateCrate, coinRain } from './starter.js';
 import { buildStatus, promiseBuild, startBuild, collectBuild } from './overnight.js';
 import { goalAt, goalReward, goalValue, goalText } from './goals.js';
 import { nudges } from './nudge.js';
-import { createStats } from './stats.js';
+import { createStats, isLocal } from './stats.js';
 
 const PARAMS = new URLSearchParams(location.search);
 const DEBUG = PARAMS.has('debug');
@@ -40,7 +40,9 @@ const CAUSES = {
   moon: 'Pip actually made it to the Moon. history.',
 };
 
-const stats = createStats({ enabled: !DEBUG });
+const stats = createStats({
+  enabled: !DEBUG, test: isLocal(location.hostname), mobile: matchMedia('(pointer: coarse)').matches, lang: navigator.language, platform: Sdk.platform,
+});
 const canvas = document.getElementById('game');
 const renderer = createRenderer(canvas);
 const audio = createAudio();
@@ -544,7 +546,8 @@ function showResults() {
   ui.panels.results(resultsView(), { tick: (i) => audio.tick(i), done: () => audio.buy() });
   ui.panels.plan(nextPlan(save));
   ui.show('results');
-  stats.track('result', save.flights);
+  const { summary } = S.result; // flight | metres high | seconds | how it ended
+  stats.track('result', [save.flights, Math.round(summary.maxAlt), Math.round(summary.time), summary.cause].join('|'));
   ui.badge(affordableCount(save));
   const r = S.result;
   if (r.sixSeven) setTimeout(() => audio.sixSeven(), 700);
@@ -843,7 +846,7 @@ async function boot() {
   }
   ui.booted();
   newReady();
-  stats.start({ mobile: matchMedia('(pointer: coarse)').matches, lang: navigator.language, goal: save.goal, returning: save.flights > 0 });
+  stats.start({ goal: save.goal, returning: save.flights > 0 });
   if (DEBUG) exposeDebug();
   requestAnimationFrame(loop);
 }

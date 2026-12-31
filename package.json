@@ -7,6 +7,7 @@
     "test": "node --test tests/*.test.mjs",
     "balance": "node tools/session-sim.mjs 25 6",
     "balance:bot": "node tools/balance-sim.mjs skilled 120 1 && node tools/balance-sim.mjs novice 160 2",
+    "stats": "node tools/stats-report.mjs",
     "pack": "node tools/pack.mjs"
   }
 }

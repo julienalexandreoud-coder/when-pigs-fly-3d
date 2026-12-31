@@ -10,6 +10,7 @@ dodge. Vanilla HTML5 canvas, no build step, no image or audio files (all art and
 npm run serve    # no-cache static server on http://localhost:8770 (?debug exposes window.wpf, &sandbox = memory-only save)
 npm test         # unit tests
 npm run balance  # one-button players in four styles: flight times, first time in each world (about a minute)
+npm run stats    # play stats of the last 7 days: where players leave, playtime, next-day return
 npm run pack     # one upload zip per portal in dist/ (see PUBLISHING.md)
 ```
 
