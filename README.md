@@ -1,4 +1,4 @@
-# When Pigs Fly
+# When Pigs Fly 3D
 
 Launch Pip the pig, upgrade the gear and fly through six sky layers to the Moon. A launch-and-upgrade game (the Learn to Fly
 loop) with its own twist: a timing launch, visible gear for every upgrade tier, tricks and a sky full of things to bounce off or

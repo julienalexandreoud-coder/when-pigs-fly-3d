@@ -1,10 +1,10 @@
-# When Pigs Fly: CrazyGames submission kit
+# When Pigs Fly 3D: CrazyGames submission kit
 
 Upload: `dist/when-pigs-fly-crazygames.zip` (built with `npm run pack`; `index.html` at the root, HTML5 + Three.js r170 bundled in `vendor/`, fonts bundled in `fonts/`, no external assets besides the CrazyGames SDK)
 Covers: `covers/v3/`. Videos: `videos/v3/`
 
 ## Listing
-- **Title:** When Pigs Fly
+- **Title:** When Pigs Fly 3D
 - **Category:** Casual (the same category as Nana to the Moon). Tags: one button, launch, upgrade, flying, 3d, funny,
   animals, mobile
 - **Short description:** One-button launcher: yeet Pip the pig to the Moon! Hold to fly up, let go to glide, upgrade and go again.

@@ -131,6 +131,22 @@
     0.05em 0.075em 0 var(--ink), 0.065em 0.095em 0 var(--ink);
 }
 
+/* "3D" hangs under the right wing, where the eye lands after FLY. */
+.wpf-logo .l-3d {
+  position: absolute;
+  z-index: 1;
+  left: 100%;
+  top: 0.42em;
+  margin-left: 0.1em;
+  font-size: 0.62em;
+  color: #ffc81f;
+  --hi: #fff0a0;
+  transform: rotate(-8deg);
+  text-shadow:
+    0.02em 0.03em 0 #b06a00, 0.04em 0.06em 0 #b06a00, 0.06em 0.09em 0 #b06a00,
+    0.08em 0.12em 0 var(--ink), 0.1em 0.15em 0 var(--ink);
+}
+
 .wpf-logo .wing {
   position: absolute;
   top: -0.04em;

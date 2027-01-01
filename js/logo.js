@@ -25,6 +25,7 @@ export function logoHTML() {
     <span class="l-fly-row">
       <svg class="wing l" viewBox="0 0 72 58" aria-hidden="true">${WING_SVG}</svg>
       <span class="lw l-fly" data-t="FLY">FLY</span>
+      <span class="lw l-3d" data-t="3D">3D</span>
       <svg class="wing r" viewBox="0 0 72 58" aria-hidden="true"><g transform="translate(72 0) scale(-1 1)">${WING_SVG}</g></svg>
       <svg class="spark" viewBox="0 0 24 24" aria-hidden="true">${SPARK}</svg>
     </span>`;

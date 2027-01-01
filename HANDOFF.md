@@ -10,7 +10,8 @@
 A rejected game gets no new version. A next try is a NEW entry, with a NEW name and visible improvements. Do not delete the old entries.
 
 ## Before submitting again
-- [x] **Name**: the owner chose to keep "When Pigs Fly" (2026-12-31), the same in listing, game and covers.
+- [x] **Name**: "When Pigs Fly 3D" (owner, 2026-12-31): the portal refuses "When Pigs Fly" while the rejected
+      entry exists. Listing, page and logo must say the same (`tests/name.test.mjs`).
 - [x] **Covers**: `covers/v3`, made only from the game's own models. `node tools/cover-final.mjs` makes them again (about 10 s);
       places per size are one table in `tools/cover-final.html`.
 - [x] **Play stats** are on since 2026-12-31, see "Play stats" below. Change `BUILD` in `js/stats.js` on every upload.
@@ -55,7 +56,7 @@ A rejected game gets no new version. A next try is a NEW entry, with a NEW name 
 - Listing text: `SUBMISSION.md`.
 
 ## Portal steps (developer.crazygames.com, account "Jaor")
-1. My Games > **Submit a game**. Name: the new name (see above). Engine HTML5. Saves: Data Module. Mobile: yes, both orientations.
+1. My Games > **Submit a game**. Name: When Pigs Fly 3D. Engine HTML5. Saves: Data Module. Mobile: yes, both orientations.
 2. Game files: the input is a **folder picker**; a .zip does not work. Upload all files of `dist/when-pigs-fly-crazygames/`
    keeping their relative paths (`css/…`, `js/…`, `js/three/…`, `vendor/…`, `fonts/…`). With browser automation: put the files
    into a temporary `<input multiple>`, then set the portal input's `files` (defineProperty) to an array of Files whose
