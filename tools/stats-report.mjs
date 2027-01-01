@@ -4,7 +4,7 @@
 // Usage: node tools/stats-report.mjs [days=7] [--build=<tag>] [--platform=crazygam]
 //        [--skip=<device id>,...] [--test]
 //   --test  only our own plays from localhost
-//   --skip  leave out devices, e.g. your own phone
+//   --skip  leave out more devices, e.g. your own phone (OUR_DEVICES is always left out)
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { LAYERS } from '../js/config.js';
@@ -16,6 +16,8 @@ const AT_ONCE = 3; // days read side by side
 const MINUTES = [1, 3, 5, 10, 20];
 const FLIGHTS = [1, 2, 3, 5, 10, 20];
 const TOP = 8;
+const RETRY_MS = 1500; // side by side, the Firebase CLI sometimes trips over its own login
+const OUR_DEVICES = ['wf0u4to4b0']; // portal preview in our own Chrome
 
 const dayOf = (ts) => new Date(ts).toISOString().slice(0, 10);
 const dayAfter = (day) => dayOf(Date.parse(day) + DAY_MS);
@@ -127,6 +129,13 @@ async function readDay(day) {
   return Object.values(JSON.parse(stdout.trim() || 'null') || {});
 }
 
+export async function twice(read, day, wait = RETRY_MS) {
+  try { return await read(day); } catch {
+    await new Promise((r) => setTimeout(r, wait));
+    return read(day);
+  }
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const option = (name) => (args.find((a) => a.startsWith(`--${name}=`)) || '').slice(name.length + 3);
@@ -138,11 +147,11 @@ async function main() {
   const queue = [...list];
   const work = async () => {
     for (let day = queue.shift(); day; day = queue.shift()) {
-      try { perDay.push(await readDay(day)); } catch (err) { failed.push(`${day}: ${String(err.stderr || err.message).trim().split('\n').at(-1)}`); }
+      try { perDay.push(await twice(readDay, day)); } catch (err) { failed.push(`${day}: ${String(err.stderr || err.message).trim().split('\n').at(-1)}`); }
     }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, work));
-  const all = visits(perDay.flat(), { test: args.includes('--test'), build: option('build'), platform: option('platform'), skip: option('skip').split(',').filter(Boolean) });
+  const all = visits(perDay.flat(), { test: args.includes('--test'), build: option('build'), platform: option('platform'), skip: [...OUR_DEVICES, ...option('skip').split(',').filter(Boolean)] });
   console.log(`Play stats ${list[0]} to ${list.at(-1)} (UTC days)${args.includes('--test') ? ', OUR OWN TESTS' : ''}`);
   console.log(`builds: ${count(all.map((v) => v.build)).map(([b, k]) => `${b} ${k}x`).join(', ') || '-'}   portals: ${count(all.map((v) => v.platform)).map(([p, k]) => `${p} ${k}x`).join(', ') || '-'}`);
   console.log(reportLines(all, dayOf(now)).join('\n'));

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { visits, nextDay, range, reportLines } from '../tools/stats-report.mjs';
+import { visits, nextDay, range, reportLines, twice } from '../tools/stats-report.mjs';
 
 const T = Date.parse('2026-12-28T10:00:00Z');
 const DAY = 86_400_000;
@@ -60,4 +60,12 @@ test('ranges are wide for few players and the report survives odd input', () => 
   const text = reportLines(visits([...played, ...lost]), '2026-12-31').join('\n');
   assert.match(text, /DESKTOP: 1 visits, 1 new/);
   assert.match(text, /1x while loading/);
+});
+
+test('a day that fails once is read again, one that fails twice is reported', async () => {
+  let calls = 0;
+  const flaky = async (day) => { calls += 1; if (calls === 1) throw new Error('login busy'); return [day]; };
+  assert.deepEqual(await twice(flaky, 'd1', 0), ['d1']);
+  assert.equal(calls, 2);
+  await assert.rejects(twice(async () => { throw new Error('gone'); }, 'd1', 0), /gone/);
 });

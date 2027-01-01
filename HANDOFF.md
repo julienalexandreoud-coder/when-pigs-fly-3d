@@ -1,12 +1,12 @@
 # Handoff: When Pigs Fly on CrazyGames
 
-**Status 2027-01-01: "When Pigs Fly 3D" submitted, AWAITING REVIEW. Build = commit `7f46099` on `relaunch/quality-pass`.**
+**Status 2027-01-01: "When Pigs Fly 3D" ACCEPTED, live in Basic Launch: https://www.crazygames.com/game/when-pigs-fly-3d. Build = commit `7f46099` on `relaunch/quality-pass`.**
 
 | Entry | Portal id | Result |
 |---|---|---|
 | When Pigs Fly | f6f93a6e-72b0-488a-ade2-a32e31ccef54 | Basic Launch, rejected 03.10.2026 on its numbers: 1-minute conversion 56 % desktop, 33 % mobile; 5 min playtime |
 | When Pigs Fly: Yeet to the Moon | b1cfa4cb-09aa-4122-a1f6-e41ff0a9ab20 | Rejected in review for "overall quality" |
-| When Pigs Fly 3D | 112b925e-144a-4735-8808-965f5d84794a (Game ID 294961) | Submitted 01.01.2027, awaiting review |
+| When Pigs Fly 3D | 112b925e-144a-4735-8808-965f5d84794a (Game ID 294961) | Submitted and accepted 01.01.2027, in Basic Launch |
 
 A rejected game gets no new version. A next try is a NEW entry, with a NEW name and visible improvements. Do not delete the old entries.
 
