@@ -10,6 +10,16 @@
 
 A rejected game gets no new version. A next try is a NEW entry, with a NEW name and visible improvements. Do not delete the old entries.
 
+## Next version: prepared, NOT uploaded (`BUILD` 2027-01-02a)
+- **Why**: on the first day 5 of 17 new players left on the results card after flight 1, three of them within 4 seconds. Those who
+  went on mostly pressed the button within seconds, so the card itself read as the end of the game.
+- **What** (`js/refit.js`): no card after flight 1. About 1.5 s after the landing Pip sits on the slingshot again, and the first
+  three upgrades are bought and go on one by one. Launching works after 0.6 s. The card comes from flight 2 on.
+  Players who left on the old card find the gear waiting on their next visit.
+- **Check**: `node tools/first-minute-check.mjs` plays flights 1 and 2 with real clicks in four window shapes (about 40 s).
+- **Upload** when 30-50 new players have played 2026-12-31a (ask the owner first). Then compare the share that reaches
+  flight 2 and the share that plays 1 minute: `node tools/stats-report.mjs 7 --build=2027-01-02a`.
+
 ## Checklist of this submission
 - [x] **Name**: "When Pigs Fly 3D" (owner, 2026-12-31): the portal refuses "When Pigs Fly" while the rejected
       entry exists. Listing, page and logo must say the same (`tests/name.test.mjs`).

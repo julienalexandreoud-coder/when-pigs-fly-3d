@@ -26,6 +26,7 @@ import { starterFor, updateCrate, coinRain } from './starter.js';
 import { buildStatus, promiseBuild, startBuild, collectBuild } from './overnight.js';
 import { goalAt, goalReward, goalValue, goalText } from './goals.js';
 import { nudges } from './nudge.js';
+import { refitPlan, refitAt, REFIT_LOCK_S } from './refit.js';
 import { createStats, isLocal } from './stats.js';
 
 const PARAMS = new URLSearchParams(location.search);
@@ -57,6 +58,7 @@ const S = {
   prevBest: 0, recordShown: false, shownMissions: new Set(), hintUntil: 0, hintKind: null,
   username: null, adBusy: false, autoplay: false, endTimer: 0, sixSeven: new Set(), modal: false,
   coachScale: 1, resultsAt: 0, upgraded: false, goalCoins: 0, crate: null, building: false,
+  refit: null, launchLock: 0,
 };
 
 // New players get a big LAUNCH button; if nobody clicks for a few seconds it
@@ -64,8 +66,8 @@ const S = {
 const IDLE_NUDGE_S = 3;
 const END_PAUSE = 1.05; // long enough to see the tumble and the coins
 const MAX_EXTRAS = 2;
-// New players get help in the first flights (js/starter.js). Every flight, also the first, ends on the results
-// card, so the upgrade loop is learned in the first minute.
+// New players get help in the first flights (js/starter.js). Flight 1 goes straight on to flight 2 with new gear
+// (js/refit.js); every later flight ends on the results card.
 const SKIP_FROM = 3; // flights before "Skip" appears: the first ones are the show
 const DAILY_FROM = 3; // flights before the daily chest is offered
 const LEGEND_FLIGHTS = 3; // flights that show the controls line
@@ -124,6 +126,8 @@ function newReady() {
   S.meterT = Math.random();
   S.banked = null;
   S.result = null;
+  S.refit = null;
+  S.launchLock = 0;
   S.doubled = false;
   S.farmerCheer = 0;
   S.launchKick = 0;
@@ -202,7 +206,10 @@ function claimChest() {
   ui.ready(save, { golden: S.golden, goldenOffer: canRewarded() && hasRocket() && save.flights >= 2 });
 }
 
+const canLaunch = () => S.mode === 'ready' && !S.adBusy && !S.modal && S.launchLock <= 0;
+
 function launch() {
+  S.refit = null;
   audio.unlock();
   audio.startMusic();
   const v = needleAt(S.meterT, meterPeriod(save.flights));
@@ -536,6 +543,49 @@ function resultsView() {
   };
 }
 
+// flight | metres high | seconds | how it ended
+function trackResult() {
+  const { summary } = S.result;
+  stats.track('result', [save.flights, Math.round(summary.maxAlt), Math.round(summary.time), summary.cause].join('|'));
+}
+
+// After flight 1: no card. The first upgrades are bought (and saved) at once,
+// then shown one by one on the launch screen.
+function startRefit(plan) {
+  const before = save.upgrades;
+  stats.track('buy', plan.lines.map((l) => l.id).join(','));
+  persist(update(save, { coins: plan.coins, upgrades: plan.upgrades }));
+  newReady();
+  S.refit = { plan, before, t: 0, shown: 0 };
+  S.launchLock = REFIT_LOCK_S;
+  ui.refit(plan.lines);
+}
+
+function stepRefit(dt) {
+  const r = S.refit;
+  const t = r.t + dt;
+  const { shown } = refitAt(r.before, r.plan, t);
+  S.refit = { ...r, t, shown };
+  if (shown === r.shown) return;
+  ui.refitShown(shown);
+  audio.buy();
+  S.squash = 0.6;
+  fx.burst(0, 30, 22, { colors: ['#ffd23f', '#ff7aa2', '#5fd36b', '#26c0ff'], speed: 14, life: 1.1, size: 8, kind: 'confetti', gravity: 9 });
+  if (shown < r.plan.lines.length) return;
+  audio.medal();
+  S.refit = null; // all on: from here Pip wears what the save says
+}
+
+function afterLanding() {
+  const plan = refitPlan(save);
+  if (!plan) {
+    showResults();
+    return;
+  }
+  trackResult();
+  startRefit(plan);
+}
+
 function showResults() {
   S.mode = 'results';
   S.resultsAt = performance.now();
@@ -546,8 +596,7 @@ function showResults() {
   ui.panels.results(resultsView(), { tick: (i) => audio.tick(i), done: () => audio.buy() });
   ui.panels.plan(nextPlan(save));
   ui.show('results');
-  const { summary } = S.result; // flight | metres high | seconds | how it ended
-  stats.track('result', [save.flights, Math.round(summary.maxAlt), Math.round(summary.time), summary.cause].join('|'));
+  trackResult();
   ui.badge(affordableCount(save));
   const r = S.result;
   if (r.sixSeven) setTimeout(() => audio.sixSeven(), 700);
@@ -695,7 +744,7 @@ const ui = createUI({
   },
   onAgain: () => yeetAgain(true),
   onLaunch() {
-    if (S.mode !== 'ready' || S.adBusy || S.modal) return;
+    if (!canLaunch()) return;
     audio.unlock();
     audio.startMusic();
     launch();
@@ -716,7 +765,7 @@ const ui = createUI({
 const input = createInput(canvas, {
   onAction(kind, code) {
     audio.unlock();
-    if (S.mode === 'ready' && !S.adBusy && !S.modal) {
+    if (canLaunch()) {
       if (kind === 'key' && !LAUNCH_KEYS.has(code)) return;
       launch();
     } else if (S.mode === 'results' && kind === 'key' && (code === 'Space' || code === 'Enter')
@@ -762,6 +811,8 @@ function tick(realDt) {
     const v = needleAt(S.meterT, meterPeriod(save.flights));
     ui.needle(v);
     S.pull = 0.2 + v * 0.8;
+    S.launchLock = Math.max(0, S.launchLock - realDt);
+    if (S.refit) stepRefit(realDt);
     nudgeIdle(realDt);
   } else if (S.mode === 'flying') {
     stepFlightFrame(dt);
@@ -773,7 +824,7 @@ function tick(realDt) {
         ui.hud(false);
         ui.show('moonwin');
       } else {
-        showResults();
+        afterLanding();
       }
     }
   }
@@ -786,9 +837,10 @@ function tick(realDt) {
 
 function draw() {
   const f = S.flight;
+  const tiers = S.refit ? refitAt(S.refit.before, S.refit.plan, S.refit.t).tiers : save.upgrades;
   renderer.frame({
     ...S, mode: S.mode === 'landed' || S.mode === 'results' ? 'flying' : S.mode,
-    fx, skin: skinById(save.skin), tiers: save.upgrades, hasRocket: hasRocket(), bestAlt: Math.max(save.best.alt, S.prevBest),
+    fx, skin: skinById(save.skin), tiers, hasRocket: hasRocket(), bestAlt: Math.max(save.best.alt, S.prevBest),
     face: f ? f.face : 'happy', boosting: f ? f.boosting : false, flapping: Boolean(f && f.flapping && S.mode === 'flying'),
   });
 }
@@ -847,6 +899,9 @@ async function boot() {
   ui.booted();
   newReady();
   stats.start({ goal: save.goal, returning: save.flights > 0 });
+  // Left on the old card after flight 1: the gear is waiting on the next visit.
+  const waiting = refitPlan(save);
+  if (waiting) startRefit(waiting);
   if (DEBUG) exposeDebug();
   requestAnimationFrame(loop);
 }

@@ -215,8 +215,16 @@ export function createUI(handlers) {
       el.goldenOn.classList.toggle('hidden', !golden);
       // First visit: strip the menu down to the pig, the goal and one big "tap".
       $('ready').classList.toggle('first', save.flights < 2);
+      $('refit').classList.add('hidden');
       show('ready');
     },
+    // The first upgrades, as pictures that pop in one by one (refitShown).
+    refit(lines) {
+      $('refit-chips').innerHTML = lines.map((l) => `<span class="chip"><canvas width="96" height="96"></canvas>${l.name}</span>`).join('');
+      $('refit-chips').querySelectorAll('canvas').forEach((c, i) => upgradeIcon(c, lines[i].id, lines[i].level));
+      $('refit').classList.remove('hidden');
+    },
+    refitShown(n) { [...$('refit-chips').children].forEach((c, i) => c.classList.toggle('on', i < n)); },
     readyVisible() { return !$('ready').classList.contains('hidden'); },
     readyIdle(on) { $('ready').classList.toggle('idle', on); },
     badge(n) {

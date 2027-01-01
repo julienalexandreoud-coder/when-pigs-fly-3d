@@ -270,3 +270,27 @@ body:has(.hint:not(.hidden)) .controls { visibility: hidden; } /* one line of he
   .built-card h2 { grid-column: 1 / -1; justify-self: center; }
   .built-card canvas { grid-row: 2 / span 4; width: 132px; height: 132px; }
 }
+
+/* ---------- new gear after flight 1: beside Pip, never on him ---------- */
+.refit { position: absolute; right: clamp(10px, 3vw, 60px); top: 36%; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.refit.hidden { display: none; }
+.refit b { font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1; color: #ffe07a; -webkit-text-stroke: 5px var(--plum); paint-order: stroke fill; }
+.refit .chip {
+  display: inline-flex; flex-direction: column; align-items: center; width: 92px; padding: 5px 4px 4px; font-size: 13px; line-height: 1.1; text-align: center; white-space: normal;
+  background: var(--hud); color: var(--plum); border: var(--hud-line); border-radius: 14px; box-shadow: 0 4px 0 rgba(59, 39, 71, 0.35); opacity: 0; transform: scale(0.4);
+}
+.refit .chip.on { opacity: 1; transform: none; transition: transform 0.28s cubic-bezier(0.3, 1.8, 0.5, 1), opacity 0.1s; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .refit b { font-size: 20px; }
+  .refit .chip { width: 76px; font-size: 11px; padding: 3px 3px 2px; }
+  .refit .chip canvas { width: 36px; }
+}
+@media (orientation: portrait) and (max-width: 700px) {
+  .refit { right: auto; left: 50%; top: auto; bottom: calc(var(--bottom) + 128px); transform: translateX(-50%); gap: 6px; }
+  .ready:has(.refit:not(.hidden)) .tap-hand { display: none; } /* the cards stand where the hand was */
+}
+@media (orientation: portrait) and (max-height: 660px) {
+  .refit b, .refit .chip canvas { display: none; }
+  .refit { bottom: calc(var(--bottom) + 116px); }
+  .refit .chip { width: auto; padding: 6px 9px 4px; font-size: 12px; white-space: nowrap; }
+}

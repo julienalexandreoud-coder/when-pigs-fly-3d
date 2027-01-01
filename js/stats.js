@@ -11,7 +11,7 @@
 // Address of the Realtime Database; "pigs" is this game's own section in a
 // shared project. Empty: nothing is stored, nothing is sent.
 const DB = 'https://pattywagon-stats-default-rtdb.firebaseio.com/pigs';
-export const BUILD = '2026-12-31a'; // max 12 chars: change on every upload
+export const BUILD = '2027-01-02a'; // max 12 chars: change on every upload
 const ID_KEY = 'wpf-stats'; // unique per game
 // Minutes of real play (tab visible, in the game) worth a record.
 const MARKS = [1, 2, 3, 5, 7, 10, 15, 20, 30, 45, 60, 90, 120];
