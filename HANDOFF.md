@@ -1,21 +1,22 @@
 # Handoff: When Pigs Fly on CrazyGames
 
-**Status 2026-12-30: NOT submitted. Branch `relaunch/quality-pass` holds the build for a next try.**
+**Status 2027-01-01: "When Pigs Fly 3D" submitted, AWAITING REVIEW. Build = commit `7f46099` on `relaunch/quality-pass`.**
 
 | Entry | Portal id | Result |
 |---|---|---|
 | When Pigs Fly | f6f93a6e-72b0-488a-ade2-a32e31ccef54 | Basic Launch, rejected 03.10.2026 on its numbers: 1-minute conversion 56 % desktop, 33 % mobile; 5 min playtime |
 | When Pigs Fly: Yeet to the Moon | b1cfa4cb-09aa-4122-a1f6-e41ff0a9ab20 | Rejected in review for "overall quality" |
+| When Pigs Fly 3D | 112b925e-144a-4735-8808-965f5d84794a (Game ID 294961) | Submitted 01.01.2027, awaiting review |
 
 A rejected game gets no new version. A next try is a NEW entry, with a NEW name and visible improvements. Do not delete the old entries.
 
-## Before submitting again
+## Checklist of this submission
 - [x] **Name**: "When Pigs Fly 3D" (owner, 2026-12-31): the portal refuses "When Pigs Fly" while the rejected
       entry exists. Listing, page and logo must say the same (`tests/name.test.mjs`).
 - [x] **Covers**: `covers/v3`, made only from the game's own models. `node tools/cover-final.mjs` makes them again (about 10 s);
       places per size are one table in `tools/cover-final.html`.
 - [x] **Play stats** are on since 2026-12-31, see "Play stats" below. Change `BUILD` in `js/stats.js` on every upload.
-- [ ] Try it on a real phone. Only emulated phones were tested.
+- [ ] Try it on a real phone. Only emulated phones were tested (the portal box "works on mobile" is ticked on that basis).
 
 ## What changed in this build
 - **First minute** (`js/starter.js`): flight 1 lasts about 20 s instead of about 40 and has its explosion early; in flight 2 a
@@ -63,7 +64,8 @@ A rejected game gets no new version. A next try is a NEW entry, with a NEW name 
    `webkitRelativePath`/`path` are `when-pigs-fly/<relative path>`, and dispatch `change`. Save, then **Preview / Go to QA**.
 3. QA preview: the game fires `gameplayStart` on the launch screen, so the automatic checks pass. Continue opens the QA checklist:
    answer **Yes** to every row, **N/A** for the T&C row, add notes, tick the confirm box, Continue. (Ask the owner first, every time.)
-4. Details: Category **Casual** (or Arcade); tags (max 5) e.g. 3D, Funny, Animal, Upgrade, Flying; description and controls from
+4. Details: Category **Arcade** ("Casual" is gone); tags 3D, Animal, Physics, Incremental, Collect (pick one at a time); "Which tools
+   did you use?" asks for AI tools: Claude; description and controls from
    `SUBMISSION.md` (Quill editors: type paragraph by paragraph). Covers: click each cover's Upload button first (sets UploadType),
    then choose the file and press Submit in the crop dialog. Videos go straight into the two video inputs; wait ~20 s for conversion.
 5. Last step: tick **Terms & Conditions** and **PEGI 12**, then **Submit for approval**. (Ask the owner first, every time.)

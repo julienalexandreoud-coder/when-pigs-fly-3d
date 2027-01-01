@@ -5,8 +5,7 @@ Covers: `covers/v3/`. Videos: `videos/v3/`
 
 ## Listing
 - **Title:** When Pigs Fly 3D
-- **Category:** Casual (the same category as Nana to the Moon). Tags: one button, launch, upgrade, flying, 3d, funny,
-  animals, mobile
+- **Category:** Arcade ("Casual" no longer exists). Tags: 3D, Animal, Physics, Incremental, Collect
 - **Short description:** One-button launcher: yeet Pip the pig to the Moon! Hold to fly up, let go to glide, upgrade and go again.
 - **Description:**
   The farmer said pigs can't fly. Time to prove him wrong. Tap in the green to launch Pip from a slingshot, then HOLD to fly up
